@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BioHealthy</title>
+    <style>
+        body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: #ebf2fa; color: #1e293b; font: 16px "Segoe UI", Arial, sans-serif; }
+        main { width: min(100%, 520px); padding: 32px; border: 1px solid #cbd5e1; border-radius: 18px; background: #fff; text-align: center; }
+        h1 { font-size: 22px; }
+        p { color: #64748b; }
+        a { color: #2679d5; text-decoration: none; }
+    </style>
+</head>
+<body>
+<main>
+    <h1 th:text="${title}"></h1>
+    <p th:text="${message}"></p>
+    <a th:href="@{/app}">&larr; Volver</a>
+</main>
+</body>
+</html>

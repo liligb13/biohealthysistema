@@ -1,0 +1,4 @@
+biohealthy\services\AuthDatabaseLoginTest.class
+biohealthy\models\RolesTest.class
+biohealthy\services\SecretCipherTest.class
+biohealthy\services\TurnstileVerifierTest.class

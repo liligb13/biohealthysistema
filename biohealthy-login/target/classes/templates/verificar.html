@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verificación en dos pasos | BioHealthy</title>
+    <style>
+        :root { font-family: "Segoe UI", Arial, sans-serif; color: #1e293b; background: #ebf2fa; }
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+        main { width: min(100%, 430px); padding: 30px 34px; background: #fff; border: 1px solid #cbd5e1; border-radius: 18px; box-shadow: 0 16px 40px #1e3a5f18; }
+        .brand { display: block; width: min(100%, 290px); height: 110px; object-fit: contain; margin: 0 auto 10px; }
+        h1 { margin: 0; text-align: center; font-size: 22px; }
+        .subtitle { margin: 7px 0 20px; color: #64748b; text-align: center; font-size: 14px; line-height: 1.5; }
+        label { display: block; margin: 15px 0 7px; color: #2679d5; font-size: 14px; font-weight: 600; }
+        input { width: 100%; height: 48px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 9px; font: 600 22px "Segoe UI", sans-serif; letter-spacing: 6px; text-align: center; outline: none; }
+        input:focus { border-color: #2679d5; box-shadow: 0 0 0 3px #2679d522; }
+        button { width: 100%; height: 46px; margin-top: 15px; border: 0; border-radius: 9px; background: #2679d5; color: #fff; font: 700 15px "Segoe UI", sans-serif; cursor: pointer; }
+        .message { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45; }
+        .error { background: #fef2f2; color: #991b1b; }
+        .help { margin-top: 18px; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 10px; color: #64748b; font-size: 13px; line-height: 1.5; }
+        .help strong { color: #1e293b; }
+        .back { display: block; margin-top: 16px; color: #2679d5; text-align: center; font-size: 13px; text-decoration: none; }
+        .back:hover { text-decoration: underline; }
+        .qr { width: 210px; height: 210px; margin: 6px auto 0; padding: 6px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+        .qr svg { display: block; width: 100%; height: 100%; }
+        .key { margin: 12px 0 0; padding: 10px; border-radius: 8px; background: #f1f5f9; text-align: center; font: 600 15px Consolas, monospace; letter-spacing: 1px; word-break: break-all; user-select: all; }
+        ol { margin: 0 0 6px; padding-left: 20px; color: #475569; font-size: 14px; line-height: 1.6; }
+        @media (max-width: 430px) { main { padding: 26px 20px; } }
+    </style>
+</head>
+<body>
+<main>
+    <img class="brand" src="/logo.png" alt="BioHealthy">
+    <h1>Verificación en dos pasos</h1>
+    <p class="subtitle" th:text="|Hola, ${username}. Abre Google Authenticator y escribe el código de 6 dígitos de BioHealthy.|"></p>
+
+    <form th:action="@{/login/verificar}" method="post" autocomplete="off">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label for="code">Código del autenticador</label>
+        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="······" required autofocus>
+        <button type="submit">VERIFICAR</button>
+    </form>
+
+    <p class="message error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+    <div class="help">
+        <strong>¿Problemas con el código?</strong><br>
+        El código cambia cada 30 segundos y solo sirve una vez. Si cambiaste de celular o ya no tienes tu app, pide al administrador que restablezca tu autenticador.
+    </div>
+    <a class="back" th:href="@{/login(cancelar=true)}">&larr; Volver al inicio de sesión</a>
+</main>
+</body>
+</html>

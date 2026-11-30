@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Auditoría | BioHealthy</title>
+    <style>
+        body { margin: 0; padding: 24px; background: #ebf2fa; color: #1e293b; font: 15px "Segoe UI", Arial, sans-serif; }
+        main { max-width: 1000px; margin: 0 auto; padding: 24px; background: #fff; border: 1px solid #cbd5e1; border-radius: 18px; }
+        h1 { margin-top: 0; font-size: 22px; }
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+        th { color: #2679d5; }
+        a { color: #2679d5; text-decoration: none; }
+    </style>
+</head>
+<body>
+<main>
+    <p><a th:href="@{/app}">&larr; Volver</a></p>
+    <h1>Registro de auditoría (últimos 100 eventos)</h1>
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Fecha (UTC)</th><th>Evento</th><th>Usuario</th><th>IP</th><th>Detalle</th></tr></thead>
+            <tbody>
+            <tr th:each="entry : ${entries}">
+                <td th:text="${entry.occurredAt()}"></td>
+                <td th:text="${entry.event()}"></td>
+                <td th:text="${entry.username()}"></td>
+                <td th:text="${entry.ip()}"></td>
+                <td th:text="${entry.detail()}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
