@@ -1,0 +1,454 @@
+package biohealthy.services;
+
+import biohealthy.models.Cita;
+import biohealthy.models.Medico;
+import biohealthy.models.Paciente;
+import biohealthy.models.PacienteForm;
+import biohealthy.models.Servicio;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class ClinicaDatabase {
+    private final String jdbcUrl;
+    private final Path archivo;
+
+    public Path archivo() {
+        return archivo;
+    }
+
+    public ClinicaDatabase() throws SQLException, java.io.IOException {
+        this(Path.of(System.getProperty("user.dir"), "data", "biohealthy.db"));
+    }
+
+    public ClinicaDatabase(Path archivo) throws SQLException, java.io.IOException {
+        Files.createDirectories(archivo.toAbsolutePath().getParent());
+        this.archivo = archivo.toAbsolutePath();
+        jdbcUrl = "jdbc:sqlite:" + this.archivo;
+        initialize();
+    }
+
+    private Connection connect() throws SQLException {
+        Connection connection = DriverManager.getConnection(jdbcUrl);
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
+            statement.execute("PRAGMA busy_timeout = 5000");
+        }
+        return connection;
+    }
+
+    private void initialize() throws SQLException {
+        try (Connection c = connect(); Statement s = c.createStatement()) {
+            s.execute("CREATE TABLE IF NOT EXISTS pacientes ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + "nombre TEXT NOT NULL, direccion TEXT NOT NULL DEFAULT '',"
+                    + "telefono TEXT NOT NULL, correo TEXT NOT NULL DEFAULT '',"
+                    + "nacimiento TEXT, notas TEXT NOT NULL DEFAULT '',"
+                    + "creado TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+            s.execute("CREATE TABLE IF NOT EXISTS medicos ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + "nombre TEXT NOT NULL UNIQUE, cedula TEXT NOT NULL DEFAULT '',"
+                    + "color TEXT NOT NULL CHECK(color GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),"
+                    + "activo INTEGER NOT NULL DEFAULT 1)");
+            s.execute("CREATE TABLE IF NOT EXISTS servicios ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + "nombre TEXT NOT NULL UNIQUE,"
+                    + "precio_centavos INTEGER NOT NULL CHECK(precio_centavos >= 0),"
+                    + "activo INTEGER NOT NULL DEFAULT 1)");
+            agregarColumnasDeComision(c);
+            s.execute("CREATE TABLE IF NOT EXISTS citas ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + "paciente_id INTEGER NOT NULL REFERENCES pacientes(id),"
+                    + "medico_id INTEGER NOT NULL REFERENCES medicos(id),"
+                    + "servicio_id INTEGER NOT NULL REFERENCES servicios(id),"
+                    + "fecha_hora TEXT NOT NULL,"
+                    + "estado TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK(estado IN ('PENDIENTE','CONFIRMADA','CANCELADA')),"
+                    + "notas TEXT NOT NULL DEFAULT '',"
+                    + "creada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+            // Un médico no puede tener dos citas activas a la misma hora.
+            s.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_citas_medico_hora ON citas(medico_id, fecha_hora) "
+                    + "WHERE estado <> 'CANCELADA'");
+            s.execute("CREATE INDEX IF NOT EXISTS ix_citas_fecha ON citas(fecha_hora)");
+            s.execute("CREATE INDEX IF NOT EXISTS ix_pacientes_nombre ON pacientes(nombre COLLATE NOCASE)");
+        }
+        sembrar();
+    }
+
+    private void agregarColumnasDeComision(Connection c) throws SQLException {
+        boolean existe = false;
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("PRAGMA table_info(servicios)")) {
+            while (r.next()) {
+                existe |= "comision_tipo".equalsIgnoreCase(r.getString("name"));
+            }
+        }
+        if (existe) {
+            return;
+        }
+        try (Statement s = c.createStatement()) {
+            s.execute("ALTER TABLE servicios ADD COLUMN comision_tipo TEXT NOT NULL DEFAULT 'NINGUNA' "
+                    + "CHECK(comision_tipo IN ('NINGUNA','FIJA','PORCENTAJE'))");
+            s.execute("ALTER TABLE servicios ADD COLUMN comision_valor INTEGER NOT NULL DEFAULT 0 CHECK(comision_valor >= 0)");
+            // Reglas observadas en los reportes diarios: ozono menor 60/40; ozono mayor, $600 fijos al médico.
+            s.execute("UPDATE servicios SET comision_tipo='PORCENTAJE', comision_valor=4000 WHERE nombre='Ozono menor'");
+            s.execute("UPDATE servicios SET comision_tipo='FIJA', comision_valor=60000 WHERE nombre LIKE 'Ozono mayor%'");
+        }
+    }
+
+    private void sembrar() throws SQLException {
+        try (Connection c = connect()) {
+            if (vacia(c, "medicos")) {
+                insertarMedico(c, "Dr. Marco Antonio Gasque Núñez", "1706540", "#2679D5");
+                insertarMedico(c, "Dr. Gabriel Covarrubias Valdenegro", "876121", "#E67E22");
+            }
+            if (vacia(c, "servicios")) {
+                insertarServicio(c, "Vacuna", 50000, "NINGUNA", 0);
+                insertarServicio(c, "Ozono menor", 100000, "PORCENTAJE", 4000);
+                insertarServicio(c, "Ozono mayor (directo)", 150000, "FIJA", 60000);
+                insertarServicio(c, "Ozono mayor", 220000, "FIJA", 60000);
+                insertarServicio(c, "Consulta", 100000, "NINGUNA", 0);
+                insertarServicio(c, "Consulta pediátrica", 50000, "NINGUNA", 0);
+            }
+        }
+    }
+
+    private static boolean vacia(Connection c, String tabla) throws SQLException {
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT COUNT(*) FROM " + tabla)) {
+            return r.next() && r.getInt(1) == 0;
+        }
+    }
+
+    private static void insertarMedico(Connection c, String nombre, String cedula, String color) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO medicos(nombre, cedula, color) VALUES (?,?,?)")) {
+            p.setString(1, nombre);
+            p.setString(2, cedula);
+            p.setString(3, color);
+            p.executeUpdate();
+        }
+    }
+
+    private static void insertarServicio(Connection c, String nombre, long centavos, String tipo, long valor)
+            throws SQLException {
+        try (PreparedStatement p = c.prepareStatement(
+                "INSERT INTO servicios(nombre, precio_centavos, comision_tipo, comision_valor) VALUES (?,?,?,?)")) {
+            p.setString(1, nombre);
+            p.setLong(2, centavos);
+            p.setString(3, tipo);
+            p.setLong(4, valor);
+            p.executeUpdate();
+        }
+    }
+
+    public long crearPaciente(PacienteForm f) throws SQLException {
+        try (Connection c = connect();
+                PreparedStatement p = c.prepareStatement(
+                        "INSERT INTO pacientes(nombre, direccion, telefono, correo, nacimiento, notas) VALUES (?,?,?,?,?,?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+            rellenar(p, f);
+            p.executeUpdate();
+            try (ResultSet keys = p.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        }
+    }
+
+    public void actualizarPaciente(long id, PacienteForm f) throws SQLException {
+        try (Connection c = connect();
+                PreparedStatement p = c.prepareStatement(
+                        "UPDATE pacientes SET nombre=?, direccion=?, telefono=?, correo=?, nacimiento=?, notas=? WHERE id=?")) {
+            rellenar(p, f);
+            p.setLong(7, id);
+            p.executeUpdate();
+        }
+    }
+
+    private static void rellenar(PreparedStatement p, PacienteForm f) throws SQLException {
+        p.setString(1, f.getNombre());
+        p.setString(2, f.getDireccion());
+        p.setString(3, f.getTelefono());
+        p.setString(4, f.getCorreo());
+        LocalDate nacimiento = f.fechaNacimiento();
+        p.setString(5, nacimiento == null ? null : nacimiento.toString());
+        p.setString(6, f.getNotas());
+    }
+
+    public Optional<Paciente> buscarPaciente(long id) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement("SELECT * FROM pacientes WHERE id=?")) {
+            p.setLong(1, id);
+            try (ResultSet r = p.executeQuery()) {
+                return r.next() ? Optional.of(paciente(r)) : Optional.empty();
+            }
+        }
+    }
+
+    public List<Paciente> listarPacientes(String texto, int limite) throws SQLException {
+        String q = texto == null ? "" : texto.trim();
+        String sql = "SELECT * FROM pacientes ";
+        boolean filtra = !q.isEmpty();
+        if (filtra) {
+            sql += "WHERE nombre LIKE ? ESCAPE '\\' OR telefono LIKE ? ESCAPE '\\' OR id = ? ";
+        }
+        sql += "ORDER BY " + (filtra ? "nombre COLLATE NOCASE" : "id DESC") + " LIMIT ?";
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(sql)) {
+            int i = 1;
+            if (filtra) {
+                String patron = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                p.setString(i++, patron);
+                p.setString(i++, patron);
+                p.setLong(i++, q.matches("\\d{1,9}") ? Long.parseLong(q) : -1);
+            }
+            p.setInt(i, limite);
+            List<Paciente> lista = new ArrayList<>();
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    lista.add(paciente(r));
+                }
+            }
+            return lista;
+        }
+    }
+
+    public int totalPacientes() throws SQLException {
+        try (Connection c = connect(); Statement s = c.createStatement();
+                ResultSet r = s.executeQuery("SELECT COUNT(*) FROM pacientes")) {
+            return r.next() ? r.getInt(1) : 0;
+        }
+    }
+
+    private static Paciente paciente(ResultSet r) throws SQLException {
+        String nacimiento = r.getString("nacimiento");
+        return new Paciente(r.getLong("id"), r.getString("nombre"), r.getString("direccion"),
+                r.getString("telefono"), r.getString("correo"),
+                nacimiento == null ? null : LocalDate.parse(nacimiento), r.getString("notas"));
+    }
+
+    public List<Medico> medicosActivos() throws SQLException {
+        List<Medico> lista = new ArrayList<>();
+        try (Connection c = connect(); Statement s = c.createStatement();
+                ResultSet r = s.executeQuery("SELECT * FROM medicos WHERE activo=1 ORDER BY id")) {
+            while (r.next()) {
+                lista.add(new Medico(r.getLong("id"), r.getString("nombre"), r.getString("cedula"), r.getString("color"), true));
+            }
+        }
+        return lista;
+    }
+
+    public List<Servicio> serviciosActivos() throws SQLException {
+        return servicios(true);
+    }
+
+    public List<Servicio> todosServicios() throws SQLException {
+        return servicios(false);
+    }
+
+    private List<Servicio> servicios(boolean soloActivos) throws SQLException {
+        List<Servicio> lista = new ArrayList<>();
+        try (Connection c = connect(); Statement s = c.createStatement();
+                ResultSet r = s.executeQuery("SELECT * FROM servicios "
+                        + (soloActivos ? "WHERE activo=1 " : "") + "ORDER BY activo DESC, id")) {
+            while (r.next()) {
+                lista.add(new Servicio(r.getLong("id"), r.getString("nombre"), r.getLong("precio_centavos"),
+                        r.getString("comision_tipo"), r.getLong("comision_valor"), r.getInt("activo") == 1));
+            }
+        }
+        return lista;
+    }
+
+    public Optional<Servicio> buscarServicio(long id) throws SQLException {
+        return todosServicios().stream().filter(s -> s.id() == id).findFirst();
+    }
+
+    public boolean crearServicio(String nombre, long precio, String tipo, long valor) throws SQLException {
+        try (Connection c = connect()) {
+            insertarServicio(c, nombre, precio, tipo, valor);
+            return true;
+        } catch (SQLException e) {
+            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
+                return false;
+            }
+            throw e;
+        }
+    }
+
+    public boolean guardarServicio(long id, String nombre, long precio, String tipo, long valor, boolean activo)
+            throws SQLException {
+        try (Connection c = connect();
+                PreparedStatement p = c.prepareStatement("UPDATE servicios SET nombre=?, precio_centavos=?, "
+                        + "comision_tipo=?, comision_valor=?, activo=? WHERE id=?")) {
+            p.setString(1, nombre);
+            p.setLong(2, precio);
+            p.setString(3, tipo);
+            p.setLong(4, valor);
+            p.setInt(5, activo ? 1 : 0);
+            p.setLong(6, id);
+            return p.executeUpdate() == 1;
+        } catch (SQLException e) {
+            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
+                return false;
+            }
+            throw e;
+        }
+    }
+
+    public List<Medico> todosMedicos() throws SQLException {
+        List<Medico> lista = new ArrayList<>();
+        try (Connection c = connect(); Statement s = c.createStatement();
+                ResultSet r = s.executeQuery("SELECT * FROM medicos ORDER BY activo DESC, id")) {
+            while (r.next()) {
+                lista.add(new Medico(r.getLong("id"), r.getString("nombre"), r.getString("cedula"),
+                        r.getString("color"), r.getInt("activo") == 1));
+            }
+        }
+        return lista;
+    }
+
+    public boolean guardarMedico(long id, String nombre, String cedula, String color, boolean activo)
+            throws SQLException {
+        try (Connection c = connect();
+                PreparedStatement p = c.prepareStatement(
+                        "UPDATE medicos SET nombre=?, cedula=?, color=?, activo=? WHERE id=?")) {
+            p.setString(1, nombre);
+            p.setString(2, cedula);
+            p.setString(3, color);
+            p.setInt(4, activo ? 1 : 0);
+            p.setLong(5, id);
+            return p.executeUpdate() == 1;
+        } catch (SQLException e) {
+            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
+                return false;
+            }
+            throw e;
+        }
+    }
+
+    public boolean crearMedico(String nombre, String cedula, String color) throws SQLException {
+        try (Connection c = connect()) {
+            insertarMedico(c, nombre, cedula, color);
+            return true;
+        } catch (SQLException e) {
+            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
+                return false;
+            }
+            throw e;
+        }
+    }
+
+    private static final String SELECT_CITAS = "SELECT c.id, c.paciente_id, p.nombre AS pnombre, p.telefono AS ptel, "
+            + "c.medico_id, m.nombre AS mnombre, m.color AS mcolor, c.servicio_id, s.nombre AS snombre, "
+            + "c.fecha_hora, c.estado, c.notas FROM citas c "
+            + "JOIN pacientes p ON p.id=c.paciente_id JOIN medicos m ON m.id=c.medico_id "
+            + "JOIN servicios s ON s.id=c.servicio_id ";
+
+    public long crearCita(long pacienteId, long medicoId, long servicioId, LocalDateTime fechaHora, String notas)
+            throws SQLException {
+        try (Connection c = connect();
+                PreparedStatement p = c.prepareStatement(
+                        "INSERT INTO citas(paciente_id, medico_id, servicio_id, fecha_hora, notas) VALUES (?,?,?,?,?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+            p.setLong(1, pacienteId);
+            p.setLong(2, medicoId);
+            p.setLong(3, servicioId);
+            p.setString(4, fechaHora.withSecond(0).withNano(0).toString());
+            p.setString(5, notas == null ? "" : notas);
+            p.executeUpdate();
+            try (ResultSet keys = p.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        } catch (SQLException e) {
+            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
+                return -1;
+            }
+            throw e;
+        }
+    }
+
+    public Optional<Cita> buscarCita(long id) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(SELECT_CITAS + "WHERE c.id=?")) {
+            p.setLong(1, id);
+            try (ResultSet r = p.executeQuery()) {
+                return r.next() ? Optional.of(cita(r)) : Optional.empty();
+            }
+        }
+    }
+
+    public List<Cita> citasEntre(LocalDate desde, LocalDate hasta, long medicoId) throws SQLException {
+        String sql = SELECT_CITAS + "WHERE c.fecha_hora >= ? AND c.fecha_hora < ? AND c.estado <> 'CANCELADA' "
+                + (medicoId > 0 ? "AND c.medico_id = ? " : "") + "ORDER BY c.fecha_hora, m.id";
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(sql)) {
+            p.setString(1, desde.atStartOfDay().toString());
+            p.setString(2, hasta.atStartOfDay().toString());
+            if (medicoId > 0) {
+                p.setLong(3, medicoId);
+            }
+            return leerCitas(p);
+        }
+    }
+
+    public int canceladasEntre(LocalDate desde, LocalDate hasta) throws SQLException {
+        try (Connection c = connect();
+                PreparedStatement p = c.prepareStatement(
+                        "SELECT COUNT(*) FROM citas WHERE estado='CANCELADA' AND fecha_hora >= ? AND fecha_hora < ?")) {
+            p.setString(1, desde.atStartOfDay().toString());
+            p.setString(2, hasta.atStartOfDay().toString());
+            try (ResultSet r = p.executeQuery()) {
+                return r.next() ? r.getInt(1) : 0;
+            }
+        }
+    }
+
+    public List<Cita> citasDelDia(LocalDate dia) throws SQLException {
+        return citasEntre(dia, dia.plusDays(1), 0);
+    }
+
+    public List<Cita> citasDePaciente(long pacienteId) throws SQLException {
+        try (Connection c = connect();
+                PreparedStatement p = c.prepareStatement(SELECT_CITAS + "WHERE c.paciente_id=? ORDER BY c.fecha_hora DESC LIMIT 30")) {
+            p.setLong(1, pacienteId);
+            return leerCitas(p);
+        }
+    }
+
+    public int cambiarEstado(long citaId, String estado) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement("UPDATE citas SET estado=? WHERE id=?")) {
+            p.setString(1, estado);
+            p.setLong(2, citaId);
+            return p.executeUpdate();
+        }
+    }
+
+    public int confirmarCita(long id) throws SQLException {
+        return cambiarEstado(id, "CONFIRMADA");
+    }
+
+    public int cancelarCita(long id) throws SQLException {
+        return cambiarEstado(id, "CANCELADA");
+    }
+
+    private static List<Cita> leerCitas(PreparedStatement p) throws SQLException {
+        List<Cita> lista = new ArrayList<>();
+        try (ResultSet r = p.executeQuery()) {
+            while (r.next()) {
+                lista.add(cita(r));
+            }
+        }
+        return lista;
+    }
+
+    private static Cita cita(ResultSet r) throws SQLException {
+        return new Cita(r.getLong("id"), r.getLong("paciente_id"), r.getString("pnombre"), r.getString("ptel"),
+                r.getLong("medico_id"), r.getString("mnombre"), r.getString("mcolor"), r.getLong("servicio_id"),
+                r.getString("snombre"), LocalDateTime.parse(r.getString("fecha_hora")), r.getString("estado"),
+                r.getString("notas"));
+    }
+}

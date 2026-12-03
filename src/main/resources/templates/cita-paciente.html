@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Nueva cita')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p><a th:href="@{/agenda}">← Agenda</a></p>
+<h1>Nueva cita</h1>
+<p class="sub"><b>Paso 1 de 2:</b>¿Para qué paciente es?</p>
+<form class="buscador" th:action="@{/agenda/nueva}" method="get">
+    <input type="hidden" name="fecha" th:value="${fecha}"><input type="hidden" name="hora" th:value="${hora}"><input type="hidden" name="medico" th:value="${medicoSel}">
+    <input type="search" name="q" th:value="${q}" placeholder=" Nombre, teléfono o número de expediente" autofocus autocomplete="off">
+    <button class="btn" type="submit">Buscar</button>
+</form>
+<div class="tarjeta lista">
+    <a class="pac" th:each="p : ${pacientes}" th:href="@{/agenda/nueva(paciente=${p.id()},fecha=${fecha},hora=${hora},medico=${medicoSel})}">
+        <span class="avatar" th:text="${p.iniciales()}"></span>
+        <span><b th:text="${p.nombre()}"></b><small th:text="${p.telefono()}"></small></span>
+        <span class="exp" th:text="|Exp. ${p.expediente()}|"></span></a>
+    <div class="vacio" th:if="${#lists.isEmpty(pacientes)}"><div class="grande"></div>No encontramos a ese paciente.</div>
+</div>
+<a class="btn sec" th:href="@{/pacientes/nuevo(siguiente='cita')}">Es un paciente nuevo</a>
+</main>
+</div>
+</body>
+</html>

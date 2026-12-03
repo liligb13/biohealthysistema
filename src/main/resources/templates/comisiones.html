@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Comisiones')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p class="noprint"><a th:href="@{/caja}">← Caja</a></p>
+<h1>Comisiones y reporte</h1><p class="sub">Cuánto le corresponde a cada médico y cuánto a la clínica.</p>
+<form class="tarjeta noprint fila" th:action="@{/caja/comisiones}" method="get" style="align-items:flex-end">
+    <div><label>Desde</label><input type="date" name="desde" th:value="${desde}"></div><div><label>Hasta</label><input type="date" name="hasta" th:value="${hasta}"></div>
+    <div><label>Médico</label><select name="medico"><option value="0">Todos</option><option th:each="m : ${medicos}" th:value="${m.id()}" th:text="${m.nombre()}" th:selected="${medicoSel == m.id()}"></option></select></div>
+    <button class="btn" type="submit">Ver</button>
+    <a class="btn sec" th:href="@{/caja/comisiones.csv(desde=${desde},hasta=${hasta},medico=${medicoSel})}">Excel</a>
+    <button class="btn sec" type="button" onclick="window.print()">PDF</button>
+</form>
+<div class="grid"><div class="tarjeta"><small>Ingreso</small><br><b style="font-size:28px" th:text="${corte.totalTexto()}"></b></div>
+<div class="tarjeta"><small>Para médicos</small><br><b style="font-size:28px" th:text="${corte.comisionesTexto()}"></b></div>
+<div class="tarjeta"><small>Para la clínica</small><br><b style="font-size:28px" th:text="${corte.clinicaTexto()}"></b></div></div>
+<div class="tarjeta"><h2>Por médico</h2><table class="t"><tr><th>Médico</th><th>Cobros</th><th>Ingreso</th><th>Comisión</th><th>Clínica</th></tr>
+<tr th:each="l : ${corte.porMedico()}"><td th:text="${l.medico()}"></td><td th:text="${l.cobros()}"></td><td th:text="${l.ingresoTexto()}"></td><td th:text="${l.comisionTexto()}"></td><td th:text="${l.clinicaTexto()}"></td></tr></table></div>
+<div class="tarjeta" style="overflow-x:auto"><h2>Detalle</h2><div class="vacio" th:if="${#lists.isEmpty(cobros)}">No hay cobros en esas fechas.</div>
+<table class="t" th:unless="${#lists.isEmpty(cobros)}"><tr><th>Fecha</th><th>Paciente</th><th>Servicios</th><th>Médico</th><th>Total</th><th>Comisión</th></tr>
+<tr th:each="c : ${cobros}"><td th:text="${c.fechaHora().toLocalDate()}"></td><td th:text="${c.pacienteNombre()}"></td><td th:text="${c.servicios()}"></td><td th:text="${c.medicoNombre()}"></td><td th:text="${c.total()}"></td><td th:text="${c.comision()}"></td></tr></table></div>
+</main>
+</div>
+</body>
+</html>

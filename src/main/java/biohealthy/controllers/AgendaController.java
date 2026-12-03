@@ -1,0 +1,251 @@
+package biohealthy.controllers;
+
+import biohealthy.models.Cita;
+import biohealthy.models.Clinica;
+import biohealthy.models.Medico;
+import biohealthy.models.Paciente;
+import biohealthy.models.Servicio;
+import biohealthy.services.AuthDatabase;
+import biohealthy.services.ClinicaDatabase;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class AgendaController {
+    /** Una cita de mañana que falta confirmar, con el enlace de WhatsApp ya armado. */
+    public record Recordatorio(Cita cita, String enlace) {
+    }
+
+    private final ClinicaDatabase clinica;
+    private final AuthDatabase auth;
+
+    public AgendaController(ClinicaDatabase clinica, AuthDatabase auth) {
+        this.clinica = clinica;
+        this.auth = auth;
+    }
+
+    private static LocalDate fecha(String texto, LocalDate porDefecto) {
+        try {
+            return texto == null || texto.isBlank() ? porDefecto : LocalDate.parse(texto);
+        } catch (DateTimeParseException e) {
+            return porDefecto;
+        }
+    }
+
+    // ------------------------------------------------------------------ Vista semanal
+
+    @GetMapping("/agenda")
+    public String semana(@RequestParam(required = false) String semana, @RequestParam(defaultValue = "0") long medico,
+            Model model) throws SQLException {
+        LocalDate lunes = Clinica.lunesDe(fecha(semana, Clinica.hoy()));
+        LocalDate fin = lunes.plusDays(6); // lunes a sábado
+        List<Cita> citas = clinica.citasEntre(lunes, fin, medico);
+        Map<String, List<Cita>> mapa = new HashMap<>();
+        for (Cita cita : citas) {
+            mapa.computeIfAbsent(cita.fechaHora().toString(), k -> new ArrayList<>()).add(cita);
+        }
+        List<LocalDate> dias = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            dias.add(lunes.plusDays(i));
+        }
+        String[] corto = {"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"};
+        List<String> etiquetas = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            etiquetas.add(corto[i] + " " + dias.get(i).getDayOfMonth());
+        }
+        model.addAttribute("etiquetas", etiquetas);
+        model.addAttribute("tituloSemana", "Semana del " + lunes.getDayOfMonth() + " de "
+                + lunes.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.of("es", "MX")));
+        model.addAttribute("dias", dias);
+        model.addAttribute("horas", Clinica.horas());
+        model.addAttribute("mapa", mapa);
+        model.addAttribute("lunes", lunes);
+        model.addAttribute("anterior", lunes.minusWeeks(1));
+        model.addAttribute("siguiente", lunes.plusWeeks(1));
+        model.addAttribute("hoy", Clinica.hoy());
+        model.addAttribute("medicoSel", medico);
+        model.addAttribute("medicos", clinica.medicosActivos());
+        model.addAttribute("totalSemana", citas.size());
+        model.addAttribute("recordatorios", recordatorios());
+        model.addAttribute("activo", "agenda");
+        return "agenda";
+    }
+
+    private List<Recordatorio> recordatorios() throws SQLException {
+        List<Recordatorio> lista = new ArrayList<>();
+        for (Cita cita : clinica.citasDelDia(Clinica.hoy().plusDays(1))) {
+            if (!cita.confirmada()) {
+                String enlace = "https://wa.me/" + cita.telefonoWhatsapp() + "?text="
+                        + URLEncoder.encode(cita.mensajeRecordatorio(), StandardCharsets.UTF_8);
+                lista.add(new Recordatorio(cita, enlace));
+            }
+        }
+        return lista;
+    }
+
+    // ------------------------------------------------------------------ Nueva cita
+
+    @GetMapping("/agenda/nueva")
+    public String nueva(@RequestParam(defaultValue = "0") long paciente, @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) String fecha, @RequestParam(required = false) String hora,
+            @RequestParam(defaultValue = "0") long medico, Model model) throws SQLException {
+        model.addAttribute("activo", "agenda");
+        Paciente elegido = paciente > 0 ? clinica.buscarPaciente(paciente).orElse(null) : null;
+        if (elegido == null) {
+            // Paso 1: ¿quién es el paciente?
+            model.addAttribute("q", q);
+            model.addAttribute("pacientes", clinica.listarPacientes(q, 12));
+            model.addAttribute("fecha", fecha);
+            model.addAttribute("hora", hora);
+            model.addAttribute("medicoSel", medico);
+            return "cita-paciente";
+        }
+        return formularioCita(model, elegido, fecha(fecha, Clinica.hoy()), hora, medico, null, List.of());
+    }
+
+    private String formularioCita(Model model, Paciente paciente, LocalDate fecha, String hora, long medico,
+            String servicio, List<String> errores) throws SQLException {
+        List<Medico> medicos = clinica.medicosActivos();
+        model.addAttribute("paciente", paciente);
+        model.addAttribute("medicos", medicos);
+        model.addAttribute("servicios", clinica.serviciosActivos());
+        model.addAttribute("horas", Clinica.horas());
+        model.addAttribute("fecha", fecha);
+        model.addAttribute("hora", hora == null ? "" : hora);
+        model.addAttribute("medicoSel", medico > 0 ? medico : (medicos.isEmpty() ? 0 : medicos.get(0).id()));
+        model.addAttribute("servicioSel", servicio == null ? "" : servicio);
+        model.addAttribute("errores", errores);
+        model.addAttribute("hoy", Clinica.hoy());
+        model.addAttribute("activo", "agenda");
+        return "cita-form";
+    }
+
+    @PostMapping("/agenda")
+    public String crear(@RequestParam long paciente, @RequestParam long medico, @RequestParam(defaultValue = "0") long servicio,
+            @RequestParam String fecha, @RequestParam String hora, @RequestParam(defaultValue = "") String notas,
+            Authentication authentication, HttpServletRequest request, Model model, RedirectAttributes flash)
+            throws SQLException {
+        Paciente elegido = clinica.buscarPaciente(paciente).orElse(null);
+        if (elegido == null) {
+            return "redirect:/agenda/nueva";
+        }
+        LocalDate dia = fecha(fecha, null);
+        LocalTime hh = null;
+        try {
+            hh = LocalTime.parse(hora);
+        } catch (DateTimeParseException ignored) {
+            // se avisa abajo
+        }
+        List<String> errores = new ArrayList<>();
+        boolean medicoOk = clinica.medicosActivos().stream().anyMatch(m -> m.id() == medico);
+        boolean servicioOk = clinica.serviciosActivos().stream().map(Servicio::id).anyMatch(id -> id == servicio);
+        if (!medicoOk) {
+            errores.add("Elige el médico.");
+        }
+        if (!servicioOk) {
+            errores.add("Elige qué se le va a hacer al paciente (consulta, ozono, vacuna...).");
+        }
+        if (dia == null) {
+            errores.add("Elige la fecha.");
+        }
+        if (hh == null || !Clinica.horas().contains(hh)) {
+            errores.add("Elige una hora de la lista.");
+        }
+        if (dia != null && hh != null && LocalDateTime.of(dia, hh).isBefore(LocalDateTime.now(Clinica.ZONA).minusMinutes(30))) {
+            errores.add("Esa hora ya pasó. Elige una fecha y hora de hoy en adelante.");
+        }
+        String limpias = notas.trim().length() > 300 ? notas.trim().substring(0, 300) : notas.trim();
+        if (errores.isEmpty()) {
+            long id = clinica.crearCita(paciente, medico, servicio, LocalDateTime.of(dia, hh), limpias);
+            if (id < 0) {
+                errores.add("Ese médico ya tiene una cita a esa hora. Elige otra hora u otro médico.");
+            } else {
+                auth.audit("CITA_CREADA", authentication.getName(), request.getRemoteAddr(), "cita " + id);
+                flash.addFlashAttribute("ok", "Cita guardada para " + elegido.nombre() + ".");
+                return "redirect:/agenda?semana=" + dia;
+            }
+        }
+        return formularioCita(model, elegido, dia == null ? Clinica.hoy() : dia, hora, medico,
+                servicio > 0 ? String.valueOf(servicio) : null, errores);
+    }
+
+    // ------------------------------------------------------------------ Detalle, confirmar, cancelar
+
+    @GetMapping("/agenda/{id}")
+    public String detalle(@PathVariable long id, Model model) throws SQLException {
+        Cita cita = clinica.buscarCita(id).orElse(null);
+        if (cita == null) {
+            return "redirect:/agenda";
+        }
+        model.addAttribute("cita", cita);
+        model.addAttribute("enlace", "https://wa.me/" + cita.telefonoWhatsapp() + "?text="
+                + URLEncoder.encode(cita.mensajeRecordatorio(), StandardCharsets.UTF_8));
+        model.addAttribute("activo", "agenda");
+        return "cita";
+    }
+
+    @PostMapping("/agenda/{id}/confirmar")
+    public String confirmar(@PathVariable long id, @RequestParam(defaultValue = "") String volver,
+            Authentication authentication, HttpServletRequest request, RedirectAttributes flash) throws SQLException {
+        if (clinica.confirmarCita(id) > 0) {
+            auth.audit("CITA_CONFIRMADA", authentication.getName(), request.getRemoteAddr(), "cita " + id);
+            flash.addFlashAttribute("ok", "Cita confirmada");
+        }
+        return "agenda".equals(volver) ? "redirect:/agenda" : "redirect:/agenda/" + id;
+    }
+
+    @PostMapping("/agenda/{id}/cancelar")
+    public String cancelar(@PathVariable long id, Authentication authentication, HttpServletRequest request,
+            RedirectAttributes flash) throws SQLException {
+        if (clinica.cancelarCita(id) > 0) {
+            auth.audit("CITA_CANCELADA", authentication.getName(), request.getRemoteAddr(), "cita " + id);
+            flash.addFlashAttribute("ok", "La cita se canceló. Ese horario quedó libre otra vez.");
+        }
+        return "redirect:/agenda";
+    }
+
+    // ------------------------------------------------------------------ Reporte semanal
+
+    public record ResumenMedico(Medico medico, int total, int confirmadas, int porConfirmar, List<Cita> citas) {
+    }
+
+    @GetMapping("/agenda/reporte")
+    public String reporte(@RequestParam(required = false) String semana, Model model) throws SQLException {
+        LocalDate lunes = Clinica.lunesDe(fecha(semana, Clinica.hoy()));
+        LocalDate fin = lunes.plusDays(7);
+        List<Cita> todas = clinica.citasEntre(lunes, fin, 0);
+        List<ResumenMedico> resumen = new ArrayList<>();
+        for (Medico m : clinica.medicosActivos()) {
+            List<Cita> suyas = todas.stream().filter(c -> c.medicoId() == m.id()).toList();
+            int confirmadas = (int) suyas.stream().filter(Cita::confirmada).count();
+            resumen.add(new ResumenMedico(m, suyas.size(), confirmadas, suyas.size() - confirmadas, suyas));
+        }
+        model.addAttribute("resumen", resumen);
+        model.addAttribute("lunes", lunes);
+        model.addAttribute("domingo", lunes.plusDays(6));
+        model.addAttribute("total", todas.size());
+        model.addAttribute("canceladas", clinica.canceladasEntre(lunes, fin));
+        model.addAttribute("anterior", lunes.minusWeeks(1));
+        model.addAttribute("siguiente", lunes.plusWeeks(1));
+        model.addAttribute("activo", "reporte-citas");
+        return "agenda-reporte";
+    }
+}

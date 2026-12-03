@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Agenda')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<div class="fila" style="justify-content:space-between"><div><h1>Agenda</h1>
+    <p class="sub">Toca un espacio vacío para agendar. Toca una cita para ver, confirmar o cancelar.</p></div>
+    <div class="fila noprint"><a class="btn sec" th:href="@{/agenda/reporte(semana=${lunes})}">Reporte semanal</a>
+    <a class="btn" th:href="@{/agenda/nueva}">Nueva cita</a></div></div>
+<div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
+<div class="aviso info" th:if="${!#lists.isEmpty(recordatorios)}">
+    <b th:text="|Mañana hay ${#lists.size(recordatorios)} cita(s) por confirmar — avísales hoy:|"></b>
+    <div th:each="r : ${recordatorios}" class="fila" style="margin-top:10px;font-weight:400">
+        <span th:text="|${r.cita().hora()} · ${r.cita().pacienteNombre()} (${r.cita().medicoNombre()})|"></span>
+        <a class="btn chico verde" th:href="${r.enlace()}" target="_blank" rel="noopener">WhatsApp</a>
+        <form th:action="@{/agenda/{id}/confirmar(id=${r.cita().id()})}" method="post"><input type="hidden" name="volver" value="agenda"><button class="btn chico sec" type="submit">✓ Ya confirmó</button></form>
+    </div>
+</div>
+<div class="nav-sem noprint">
+    <a class="btn sec chico" th:href="@{/agenda(semana=${anterior},medico=${medicoSel})}">← Anterior</a>
+    <a class="btn sec chico" th:href="@{/agenda(medico=${medicoSel})}">Hoy</a>
+    <a class="btn sec chico" th:href="@{/agenda(semana=${siguiente},medico=${medicoSel})}">Siguiente →</a>
+    <b th:text="|${tituloSemana} · ${totalSemana} citas|"></b>
+    <span class="filtros" style="margin-left:auto">
+        <a class="chip" th:classappend="${medicoSel == 0} ? 'on'" th:href="@{/agenda(semana=${lunes})}">Todos</a>
+        <a class="chip" th:each="m : ${medicos}" th:classappend="${medicoSel == m.id()} ? 'on'" th:href="@{/agenda(semana=${lunes},medico=${m.id()})}"><span class="punto" th:style="|background:${m.color()}|"></span><span th:text="${m.corto()}"></span></a>
+    </span>
+</div>
+<div class="semana">
+<table class="cal">
+    <thead><tr><th></th>
+        <th th:each="d, i : ${dias}" th:classappend="${d == hoy} ? 'hoy'" th:text="${etiquetas[i.index]}"></th></tr></thead>
+    <tbody>
+    <tr th:each="h : ${horas}">
+        <td class="hora" th:text="${h}"></td>
+        <td th:each="d : ${dias}" th:classappend="${d == hoy} ? 'hoycol'" th:with="clave=${d.toString() + 'T' + h.toString()}">
+            <a class="ev" th:each="c : ${mapa.get(clave)}" th:classappend="${c.confirmada()} ? '' : 'pend'" th:style="|--c:${c.medicoColor()}|" th:href="@{/agenda/{id}(id=${c.id()})}">
+                <b th:text="${c.pacienteNombre()}"></b><span th:text="|${c.servicioNombre()}${c.confirmada() ? ' ✓' : ''}|"></span></a>
+            <a class="libre" th:if="${mapa.get(clave) == null}" th:href="@{/agenda/nueva(fecha=${d},hora=${h},medico=${medicoSel})}" title="Agendar aquí">+</a>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</div>
+<p class="sub" style="margin-top:12px">Borde punteado = por confirmar · ✓ = confirmada · el color indica el médico.</p>
+</main>
+</div>
+</body>
+</html>

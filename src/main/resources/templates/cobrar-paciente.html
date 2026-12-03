@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Cobrar')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p><a th:href="@{/caja}">← Caja</a></p>
+<h1>Cobrar</h1><p class="sub">¿A qué paciente?</p>
+<form class="buscador" th:action="@{/caja/cobrar}" method="get">
+    <input type="search" name="q" th:value="${q}" placeholder=" Nombre, teléfono o número de expediente" autofocus autocomplete="off"><button class="btn" type="submit">Buscar</button></form>
+<div class="tarjeta lista">
+    <a class="pac" th:each="p : ${pacientes}" th:href="@{/caja/cobrar(paciente=${p.id()})}"><span class="avatar" th:text="${p.iniciales()}"></span>
+        <span><b th:text="${p.nombre()}"></b><small th:text="${p.telefono()}"></small></span><span class="exp" th:text="|Exp. ${p.expediente()}|"></span></a>
+    <div class="vacio" th:if="${#lists.isEmpty(pacientes)}">No encontramos a ese paciente.</div></div>
+</main>
+</div>
+</body>
+</html>

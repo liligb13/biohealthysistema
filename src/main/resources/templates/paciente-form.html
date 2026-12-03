@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Paciente')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p><a th:href="${paciente != null} ? @{/pacientes/{id}(id=${paciente.id()})} : @{/pacientes}">← Volver</a></p>
+<h1 th:text="${paciente == null} ? ' Paciente nuevo' : ' Editar paciente'"></h1>
+<p class="sub">Solo el nombre y el teléfono son obligatorios. El número de expediente se asigna solo.</p>
+<div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
+<form class="tarjeta" th:action="${paciente == null} ? @{/pacientes} : @{/pacientes/{id}(id=${paciente.id()})}" method="post" autocomplete="off">
+    <input type="hidden" name="siguiente" th:value="${siguiente}">
+    <label for="nombre">Nombre completo</label>
+    <input id="nombre" type="text" name="nombre" th:value="${form.nombre}" maxlength="120" required autofocus placeholder="Ej. María Fernanda López Ruiz">
+    <div class="dos">
+        <div><label for="telefono">Teléfono <small>(10 dígitos, para avisar de la cita)</small></label>
+            <input id="telefono" type="tel" name="telefono" th:value="${form.telefono}" required placeholder="662 123 4567" inputmode="tel"></div>
+        <div><label for="correo">Correo <small>(opcional)</small></label>
+            <input id="correo" type="email" name="correo" th:value="${form.correo}" placeholder="nombre@correo.com"></div>
+    </div>
+    <label for="direccion">Dirección <small>(opcional)</small></label>
+    <input id="direccion" type="text" name="direccion" th:value="${form.direccion}" maxlength="200">
+    <label for="nacimiento">Fecha de nacimiento <small>(opcional)</small></label>
+    <input id="nacimiento" type="date" name="nacimiento" th:value="${form.nacimiento}">
+    <label for="notas">Notas <small>(opcional)</small></label>
+    <textarea id="notas" name="notas" rows="3" maxlength="500" th:text="${form.notas}"></textarea>
+    <div class="fila" style="margin-top:22px">
+        <button class="btn" type="submit" th:text="${siguiente == 'cita'} ? ' Guardar y agendar cita' : ' Guardar'"></button>
+        <a class="btn sec" th:href="@{/pacientes}">Cancelar</a>
+    </div>
+</form>
+</main>
+</div>
+</body>
+</html>

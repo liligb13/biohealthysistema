@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Reporte semanal')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p class="noprint"><a th:href="@{/agenda(semana=${lunes})}">← Agenda</a></p>
+<div class="fila" style="justify-content:space-between"><div><h1>Reporte semanal de citas</h1>
+<p class="sub" th:text="|Del ${lunes} al ${domingo}|"></p></div>
+<div class="fila noprint"><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${anterior})}">← Anterior</a><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${siguiente})}">Siguiente →</a>
+<button class="btn" type="button" onclick="window.print()">Imprimir / guardar PDF</button></div></div>
+<div class="grid">
+    <div class="tarjeta"><b style="font-size:30px" th:text="${total}"></b><br>citas en la semana</div>
+    <div class="tarjeta"><b style="font-size:30px" th:text="${canceladas}"></b><br>canceladas</div>
+</div>
+<div class="tarjeta" th:each="r : ${resumen}">
+    <h2><i class="punto" th:style="|background:${r.medico().color()}|"></i><span th:text="${r.medico().nombre()}"></span></h2>
+    <p th:text="|${r.total()} citas · ${r.confirmadas()} confirmadas · ${r.porConfirmar()} por confirmar|"></p>
+    <table class="t" th:unless="${#lists.isEmpty(r.citas())}">
+        <tr><th>Día</th><th>Hora</th><th>Paciente</th><th>Tratamiento</th><th>Estado</th></tr>
+        <tr th:each="c : ${r.citas()}"><td th:text="${c.fechaTexto()}"></td><td th:text="${c.hora()}"></td><td th:text="${c.pacienteNombre()}"></td><td th:text="${c.servicioNombre()}"></td><td th:text="${c.estadoTexto()}"></td></tr>
+    </table>
+</div>
+</main>
+</div>
+</body>
+</html>

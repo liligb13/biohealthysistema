@@ -1,0 +1,23 @@
+package biohealthy.models;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+public final class Roles {
+    private Roles() {
+    }
+
+    public static Set<Permission> permissionsOf(String userType) {
+        if (userType == null) {
+            return EnumSet.noneOf(Permission.class);
+        }
+        return switch (userType) {
+            case "ADMIN" -> EnumSet.of(Permission.VER_AUDITORIA, Permission.ADMINISTRAR_USUARIOS);
+            case "RESPONSABLE" -> EnumSet.of(Permission.GESTIONAR_CITAS, Permission.ADMINISTRAR_CLINICA,
+                    Permission.ADMINISTRAR_USUARIOS, Permission.REGISTRAR_ENFERMERIA);
+            case "MEDICO" -> EnumSet.of(Permission.VER_EXPEDIENTE_CLINICO, Permission.GESTIONAR_CITAS);
+            case "ENFERMERA" -> EnumSet.of(Permission.VER_EXPEDIENTE_CLINICO, Permission.REGISTRAR_ENFERMERIA);
+            default -> EnumSet.noneOf(Permission.class);
+        };
+    }
+}

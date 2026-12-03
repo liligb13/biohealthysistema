@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Cobrar')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p><a th:href="@{/caja}">← Caja</a></p>
+<h1>Cobrar</h1>
+<div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
+<form class="tarjeta" th:action="@{/caja/cobrar}" method="post" id="cobro">
+    <input type="hidden" name="paciente" th:value="${paciente.id()}"><input type="hidden" name="cita" th:value="${cita != null ? cita.id() : 0}">
+    <div class="fila"><span class="avatar" th:text="${paciente.iniciales()}"></span><div><b th:text="${paciente.nombre()}"></b><br><small th:text="|Exp. ${paciente.expediente()}|"></small></div></div>
+    <div th:if="${cita == null}"><label>¿Qué médico lo atendió?</label>
+    <div class="opciones"><label class="opcion" th:each="m : ${medicos}" th:style="|--c:${m.color()}|"><input type="radio" name="medico" th:value="${m.id()}" th:checked="${medicoSel == m.id()}" required><span><i class="punto" th:style="|background:${m.color()}|"></i><span th:text="${m.nombre()}"></span></span></label></div></div>
+    <p th:if="${cita != null}" class="sub" style="margin-top:10px" th:text="|Cita de ${cita.hora()} con ${cita.medicoNombre()}|"></p>
+    <label>¿Qué se le cobra? <small>(marca uno o varios)</small></label>
+    <div class="opciones">
+        <div th:each="s : ${servicios}">
+            <label class="opcion"><input type="checkbox" name="servicio" th:value="${s.id()}" th:data-precio="${s.precioCentavos()}" th:checked="${serviciosSel.contains(s.id())}" onchange="calc()"><span><span th:text="${s.nombre()}"></span><small th:text="${s.precio()}"></small></span></label>
+            <label style="font-weight:400;font-size:14px;margin:4px 0 0 6px"><input type="checkbox" name="cortesia" th:value="${s.id()}" th:data-precio="${s.precioCentavos()}" th:checked="${cortesiasSel.contains(s.id())}" onchange="calc()">Cortesía</label>
+        </div>
+    </div>
+    <div class="aviso info" style="margin-top:18px;font-size:22px">Total a cobrar: <b id="total">$0.00</b></div>
+    <label>¿Cómo pagó?</label>
+    <div class="opciones">
+        <label class="opcion"><input type="radio" name="metodo" value="EFECTIVO" th:checked="${metodo == 'EFECTIVO'}" onchange="calc()"><span>Efectivo</span></label>
+        <label class="opcion"><input type="radio" name="metodo" value="TARJETA" th:checked="${metodo == 'TARJETA'}" onchange="calc()"><span>Tarjeta</span></label>
+        <label class="opcion"><input type="radio" name="metodo" value="COMBINADO" th:checked="${metodo == 'COMBINADO'}" onchange="calc()"><span>Combinado</span></label>
+    </div>
+    <div id="mixto" style="display:none"><label for="efectivo">¿Cuánto pagó en efectivo? <small>(el resto va a tarjeta)</small></label>
+        <input id="efectivo" type="text" name="efectivo" th:value="${efectivo}" inputmode="decimal" placeholder="0.00" oninput="calc()">
+        <p class="sub" id="resto" style="margin-top:6px"></p></div>
+    <div class="fila" style="margin-top:22px"><button class="btn verde" type="submit">Registrar cobro</button><a class="btn sec" th:href="@{/caja}">Cancelar</a></div>
+</form>
+<script>
+function calc(){let t=0;const cort=new Set([...document.querySelectorAll('input[name=cortesia]:checked')].map(x=>x.value));
+ document.querySelectorAll('input[name=servicio]:checked').forEach(x=>{if(!cort.has(x.value))t+=+x.dataset.precio;});
+ const m=(document.querySelector('input[name=metodo]:checked')||{}).value;
+ document.getElementById('total').textContent='$'+(t/100).toLocaleString('en-US',{minimumFractionDigits:2});
+ document.getElementById('mixto').style.display=m==='COMBINADO'?'block':'none';
+ const e=parseFloat((document.getElementById('efectivo').value||'0').replace(/[,$]/g,''))||0;
+ document.getElementById('resto').textContent=m==='COMBINADO'?'Tarjeta: $'+Math.max(t/100-e,0).toLocaleString('en-US',{minimumFractionDigits:2}):'';}
+calc();
+</script>
+</main>
+</div>
+</body>
+</html>

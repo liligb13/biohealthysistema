@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${title})}"></head>
+<body>
+<div class="shell">
+<header th:replace="~{layout :: menu(${activo})}"></header>
+<main class="main">
+    <h1 th:text="${title}"></h1>
+    <p class="sub" th:text="${message}"></p>
+    <div class="tarjeta" th:if="${items != null}">
+        <h2>Qué incluirá</h2>
+        <table class="t"><tr th:each="i : ${items}"><td th:text="${i}"></td></tr></table>
+    </div>
+</main>
+</div>
+</body>
+</html>

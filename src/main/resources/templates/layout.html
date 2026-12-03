@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' | BioHealthy'">BioHealthy</title>
+    <link rel="stylesheet" th:href="@{/app.css}">
+</head>
+<body>
+<header class="top" th:fragment="menu(activo)">
+    <div class="top-in">
+        <a class="marca" th:href="@{/app}"><img th:src="@{/logo-menu.png}" alt="BioHealthy"></a>
+        <nav class="mods" aria-label="Módulos">
+            <a th:classappend="${navModulo == 'inicio'} ? 'on'" th:href="@{/app}">Módulos</a>
+            <a th:if="${puedeMedico}" th:classappend="${navModulo == 'medico'} ? 'on'" th:href="${puedeAgenda} ? @{/agenda} : @{/expedientes}">Médico</a>
+            <a th:if="${puedeEnfermeria}" th:classappend="${navModulo == 'enfermeria'} ? 'on'" th:href="@{/enfermeria}">Enfermería</a>
+            <a th:if="${puedeClinica}" th:classappend="${navModulo == 'pos'} ? 'on'" th:href="@{/caja}">Punto de venta</a>
+            <a th:if="${puedeEnfermeria}" th:classappend="${navModulo == 'almacen'} ? 'on'" th:href="@{/almacen}">Almacén</a>
+            <a th:if="${puedeClinica}" th:classappend="${navModulo == 'reportes'} ? 'on'" th:href="@{/caja/corte}">Reportes</a>
+        </nav>
+        <details class="usr">
+            <summary>
+                <span class="av" th:text="${#strings.substring(navUsuario, 0, 1)}">U</span>
+                <span class="nom"><span th:text="${navUsuario}">usuario</span><small th:text="${navRol}">rol</small></span>
+                <span class="ic i-chevron"></span>
+            </summary>
+            <div class="panel">
+                <a th:if="${puedeUsuarios}" th:href="@{/admin/usuarios}"><span class="ic i-cuentas"></span>Cuentas del personal</a>
+                <a th:if="${puedeClinica}" th:href="@{/ajustes}"><span class="ic i-ajustes"></span>Precios y médicos</a>
+                <a th:if="${puedeAuditoria}" th:href="@{/admin/auditoria}"><span class="ic i-auditoria"></span>Auditoría</a>
+                <hr th:if="${puedeUsuarios or puedeClinica or puedeAuditoria}">
+                <form th:action="@{/logout}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <button type="submit"><span class="ic i-salir"></span>Cerrar sesión</button>
+                </form>
+            </div>
+        </details>
+    </div>
+    <div class="subnav" th:if="${navModulo != 'inicio'}">
+        <nav class="subnav-in" aria-label="Sección">
+            <th:block th:if="${navModulo == 'medico'}">
+                <a th:if="${puedeAgenda}" th:classappend="${activo == 'agenda'} ? 'on'" th:href="@{/agenda}"><span class="ic i-agenda"></span>Agenda</a>
+                <a th:if="${puedeAgenda}" th:classappend="${activo == 'pacientes'} ? 'on'" th:href="@{/pacientes}"><span class="ic i-pacientes"></span>Pacientes</a>
+                <a th:if="${puedeClinico}" th:classappend="${activo == 'expedientes'} ? 'on'" th:href="@{/expedientes}"><span class="ic i-expedientes"></span>Expedientes</a>
+            </th:block>
+            <th:block th:if="${navModulo == 'pos'}">
+                <a th:classappend="${activo == 'caja'} ? 'on'" th:href="@{/caja}"><span class="ic i-pos"></span>Cobros del día</a>
+                <a th:href="@{/caja/cobrar}"><span class="ic i-flecha"></span>Cobrar</a>
+            </th:block>
+            <th:block th:if="${navModulo == 'reportes'}">
+                <a th:classappend="${activo == 'corte'} ? 'on'" th:href="@{/caja/corte}">Corte del día</a>
+                <a th:classappend="${activo == 'comisiones'} ? 'on'" th:href="@{/caja/comisiones}">Comisiones</a>
+                <a th:classappend="${activo == 'reporte-citas'} ? 'on'" th:href="@{/agenda/reporte}">Citas de la semana</a>
+            </th:block>
+            <th:block th:if="${navModulo == 'enfermeria'}">
+                <a class="on" th:href="@{/enfermeria}">Hoja de enfermería</a>
+            </th:block>
+            <th:block th:if="${navModulo == 'almacen'}">
+                <a class="on" th:href="@{/almacen}">Inventario</a>
+            </th:block>
+            <th:block th:if="${navModulo == 'admin'}">
+                <a th:if="${puedeUsuarios}" th:classappend="${activo == 'usuarios'} ? 'on'" th:href="@{/admin/usuarios}">Cuentas</a>
+                <a th:if="${puedeClinica}" th:classappend="${activo == 'ajustes'} ? 'on'" th:href="@{/ajustes}">Precios y médicos</a>
+                <a th:if="${puedeAuditoria}" th:classappend="${activo == 'auditoria'} ? 'on'" th:href="@{/admin/auditoria}">Auditoría</a>
+            </th:block>
+        </nav>
+    </div>
+</header>
+</body>
+</html>

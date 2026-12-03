@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Paciente')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p><a th:href="@{/pacientes}">← Todos los pacientes</a></p>
+<div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
+<div class="fila" style="justify-content:space-between;margin-bottom:18px">
+    <div class="fila"><span class="avatar" style="width:64px;height:64px;font-size:22px" th:text="${paciente.iniciales()}"></span>
+        <div><h1 th:text="${paciente.nombre()}" style="margin:0"></h1><span class="etq ok" th:text="|Expediente ${paciente.expediente()}|"></span></div></div>
+    <div class="fila"><a class="btn" th:href="@{/agenda/nueva(paciente=${paciente.id()})}">Agendar cita</a>
+        <a class="btn sec" th:href="@{/pacientes/{id}/editar(id=${paciente.id()})}">Editar</a></div>
+</div>
+<div class="tarjeta"><h2>Datos</h2>
+    <div class="dato"><span>Teléfono</span><span><a th:href="|tel:${paciente.telefono()}|" th:text="${paciente.telefono()}"></a></span></div>
+    <div class="dato"><span>Correo</span><span th:text="${paciente.correo().isEmpty()} ? '—' : ${paciente.correo()}"></span></div>
+    <div class="dato"><span>Dirección</span><span th:text="${paciente.direccion().isEmpty()} ? '—' : ${paciente.direccion()}"></span></div>
+    <div class="dato"><span>Nacimiento</span><span th:text="${paciente.nacimiento() == null} ? '—' : |${paciente.nacimiento()} (${paciente.edad()} años)|"></span></div>
+    <div class="dato"><span>Notas</span><span th:text="${paciente.notas().isEmpty()} ? '—' : ${paciente.notas()}"></span></div>
+</div>
+<div class="tarjeta"><h2>Sus citas</h2>
+    <div class="vacio" th:if="${#lists.isEmpty(citas)}">Aún no tiene citas.</div>
+    <table class="t" th:unless="${#lists.isEmpty(citas)}">
+        <tr th:each="c : ${citas}"><td><a th:href="@{/agenda/{id}(id=${c.id()})}" th:text="|${c.fechaTexto()} · ${c.hora()}|"></a></td>
+            <td th:text="${c.servicioNombre()}"></td><td th:text="${c.medicoNombre()}"></td>
+            <td><span class="etq" th:classappend="${c.cancelada()} ? 'mal' : (${c.confirmada()} ? 'ok' : 'pend')" th:text="${c.estadoTexto()}"></span></td></tr>
+    </table>
+</div>
+</main>
+</div>
+</body>
+</html>

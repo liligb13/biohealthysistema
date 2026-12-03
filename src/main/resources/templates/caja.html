@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Caja')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<div class="fila" style="justify-content:space-between"><div><h1>Caja</h1>
+<p class="sub" th:text="|Cobros del ${dia}|"></p></div>
+<div class="fila"><a class="btn" th:href="@{/caja/cobrar}">Cobrar a un paciente</a>
+<a class="btn sec" th:href="@{/caja/corte(dia=${dia})}">Corte del día</a>
+<a class="btn sec" th:href="@{/caja/comisiones}">Comisiones</a></div></div>
+<div class="aviso bien" th:if="${ok}" th:text="${ok}"></div><div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+<div class="fila noprint" style="margin-bottom:12px"><a class="btn sec chico" th:href="@{/caja(dia=${dia.minusDays(1)})}">← Día anterior</a><a class="btn sec chico" th:href="@{/caja}">Hoy</a><a class="btn sec chico" th:href="@{/caja(dia=${dia.plusDays(1)})}">Día siguiente →</a></div>
+<div class="grid">
+    <div class="tarjeta"><small>Cobrado</small><br><b style="font-size:28px" th:text="${corte.totalTexto()}"></b></div>
+    <div class="tarjeta"><small>Efectivo</small><br><b style="font-size:28px" th:text="${corte.efectivoTexto()}"></b></div>
+    <div class="tarjeta"><small>Tarjeta</small><br><b style="font-size:28px" th:text="${corte.tarjetaTexto()}"></b></div>
+</div>
+<div class="tarjeta"><h2>Por cobrar</h2>
+    <div class="vacio" th:if="${#lists.isEmpty(porCobrar)}"><div class="grande"></div>No hay citas pendientes de cobro.</div>
+    <table class="t" th:unless="${#lists.isEmpty(porCobrar)}">
+        <tr th:each="c : ${porCobrar}"><td style="width:70px"><b th:text="${c.hora()}"></b></td>
+            <td><i class="punto" th:style="|background:${c.medicoColor()}|"></i><span th:text="${c.pacienteNombre()}"></span><br><small th:text="|${c.servicioNombre()} · ${c.medicoNombre()}|"></small></td>
+            <td style="text-align:right"><a class="btn chico verde" th:href="@{/caja/cobrar(cita=${c.id()})}">Cobrar</a></td></tr>
+    </table></div>
+<div class="tarjeta"><h2>Ya cobrados</h2>
+    <div class="vacio" th:if="${#lists.isEmpty(cobros)}">Todavía no hay cobros este día.</div>
+    <table class="t" th:unless="${#lists.isEmpty(cobros)}">
+        <tr th:each="c : ${cobros}"><td th:text="${c.fechaHora().toLocalTime()}"></td><td><span th:text="${c.pacienteNombre()}"></span><br><small th:text="${c.servicios()}"></small></td>
+            <td th:text="${c.metodo()}"></td><td style="text-align:right"><b th:text="${c.total()}"></b></td></tr>
+    </table></div>
+</main>
+</div>
+</body>
+</html>

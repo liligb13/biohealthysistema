@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Módulos')}"></head>
+<body>
+<div class="shell">
+<header th:replace="~{layout :: menu(${activo})}"></header>
+<main class="main">
+    <div class="pagina-cab">
+        <div>
+            <p class="kicker" th:text="${fechaHoy}">lunes 30 de noviembre</p>
+            <h1 th:text="|${saludo}, ${navUsuario}|">Buenos días</h1>
+            <p class="sub">Elige el área en la que vas a trabajar.</p>
+        </div>
+    </div>
+
+    <div class="hoy-fila" th:if="${citasHoy != null}">
+        <div><small>Citas de hoy</small><b th:text="${#lists.size(citasHoy)}">0</b></div>
+        <div th:if="${porCobrar != null}"><small>Por cobrar</small><b th:text="${porCobrar}">0</b></div>
+        <div th:if="${cobradoHoy != null}"><small>Cobrado hoy</small><b th:text="${cobradoHoy}">$0.00</b></div>
+        <div th:if="${proxima != null}"><small>Próxima cita</small><b th:text="${proxima.hora()}">09:00</b></div>
+    </div>
+
+    <div class="modulos">
+        <a class="modulo" th:if="${puedeMedico}" th:href="${puedeAgenda} ? @{/agenda} : @{/expedientes}">
+            <div class="cab"><span class="ico"><span class="ic i-medico"></span></span><span class="num">01</span></div>
+            <h3>Médico</h3>
+            <p>Agenda de citas por médico, pacientes y expediente clínico.</p>
+            <div class="pie"><span>Agenda · Pacientes · Expedientes</span><span class="ic i-flecha"></span></div>
+        </a>
+        <a class="modulo verde" th:if="${puedeEnfermeria}" th:href="@{/enfermeria}">
+            <div class="cab"><span class="ico"><span class="ic i-enfermeria"></span></span><span class="num">02</span></div>
+            <h3>Enfermería</h3>
+            <p>Hoja de enfermería y bitácoras de ozono y signos vitales.</p>
+            <div class="pie"><span class="pronto">Próximamente</span><span class="ic i-flecha"></span></div>
+        </a>
+        <a class="modulo" th:if="${puedeClinica}" th:href="@{/caja}">
+            <div class="cab"><span class="ico"><span class="ic i-pos"></span></span><span class="num">03</span></div>
+            <h3>Punto de venta</h3>
+            <p>Cobro en efectivo, tarjeta o combinado, con cortesías.</p>
+            <div class="pie"><span>Cobros del día</span><span class="ic i-flecha"></span></div>
+        </a>
+        <a class="modulo verde" th:if="${puedeEnfermeria}" th:href="@{/almacen}">
+            <div class="cab"><span class="ico"><span class="ic i-almacen"></span></span><span class="num">04</span></div>
+            <h3>Almacén</h3>
+            <p>Inventario por tratamiento, con descuento automático al usarlo.</p>
+            <div class="pie"><span class="pronto">Próximamente</span><span class="ic i-flecha"></span></div>
+        </a>
+        <a class="modulo" th:if="${puedeClinica}" th:href="@{/caja/corte}">
+            <div class="cab"><span class="ico"><span class="ic i-reportes"></span></span><span class="num">05</span></div>
+            <h3>Reportes</h3>
+            <p>Corte del día, comisiones por médico y citas de la semana.</p>
+            <div class="pie"><span>Corte · Comisiones · Citas</span><span class="ic i-flecha"></span></div>
+        </a>
+        <a class="modulo" th:if="${!puedeMedico and !puedeEnfermeria and !puedeClinica and puedeUsuarios}" th:href="@{/admin/usuarios}">
+            <div class="cab"><span class="ico"><span class="ic i-cuentas"></span></span></div>
+            <h3>Administración</h3>
+            <p>Cuentas del personal y registro de auditoría.</p>
+            <div class="pie"><span>Cuentas · Auditoría</span><span class="ic i-flecha"></span></div>
+        </a>
+    </div>
+</main>
+</div>
+</body>
+</html>

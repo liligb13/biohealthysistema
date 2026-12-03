@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Nueva cita')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<p><a th:href="@{/agenda/nueva}">← Elegir otro paciente</a></p>
+<h1>Nueva cita</h1>
+<p class="sub"><b>Paso 2 de 2:</b>médico, tratamiento y hora.</p>
+<div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
+<form class="tarjeta" th:action="@{/agenda}" method="post">
+    <input type="hidden" name="paciente" th:value="${paciente.id()}">
+    <div class="fila"><span class="avatar" th:text="${paciente.iniciales()}"></span><div><b th:text="${paciente.nombre()}"></b><br><small th:text="|Exp. ${paciente.expediente()} · ${paciente.telefono()}|"></small></div></div>
+    <label>¿Con qué médico?</label>
+    <div class="opciones">
+        <label class="opcion" th:each="m : ${medicos}" th:style="|--c:${m.color()}|"><input type="radio" name="medico" th:value="${m.id()}" th:checked="${medicoSel == m.id()}" required>
+            <span><i class="punto" th:style="|background:${m.color()}|"></i><span th:text="${m.nombre()}"></span><small th:text="|Cédula ${m.cedula()}|"></small></span></label>
+    </div>
+    <label>¿Qué se le va a hacer?</label>
+    <div class="opciones">
+        <label class="opcion" th:each="s : ${servicios}"><input type="radio" name="servicio" th:value="${s.id()}" th:checked="${servicioSel == s.id().toString()}" required>
+            <span><span th:text="${s.nombre()}"></span><small th:text="${s.precio()}"></small></span></label>
+    </div>
+    <div class="dos">
+        <div><label for="fecha">Día</label><input id="fecha" type="date" name="fecha" th:value="${fecha}" th:min="${hoy}" required></div>
+        <div><label for="hora">Hora</label>
+            <select id="hora" name="hora" required>
+                <option value="" th:selected="${hora.isEmpty()}">Elige la hora…</option>
+                <option th:each="h : ${horas}" th:value="${h}" th:text="${h}" th:selected="${hora == h.toString()}"></option>
+            </select></div>
+    </div>
+    <label for="notas">Nota <small>(opcional)</small></label>
+    <input id="notas" type="text" name="notas" maxlength="300" placeholder="Ej. viene en ayunas">
+    <div class="fila" style="margin-top:22px"><button class="btn" type="submit">Guardar cita</button><a class="btn sec" th:href="@{/agenda}">Cancelar</a></div>
+</form>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Cuentas')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+<h1>Cuentas del personal</h1>
+<p class="sub">Crea cuentas, desactiva a quien ya no trabaja aquí o reinicia el autenticador si cambió de celular.</p>
+<div class="aviso bien" th:if="${ok}" th:text="${ok}"></div><div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+<form class="tarjeta" th:action="@{/admin/usuarios}" method="post" autocomplete="off">
+    <h2>Cuenta nueva</h2>
+    <div class="dos">
+        <div><label for="usuario">Usuario <small>(sin espacios)</small></label><input id="usuario" type="text" name="usuario" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" placeholder="ej. maria.lopez"></div>
+        <div><label for="correo">Correo</label><input id="correo" type="email" name="correo" required placeholder="nombre@correo.com"></div>
+    </div>
+    <label>Tipo de cuenta</label>
+    <div class="opciones">
+        <label class="opcion" th:each="r : ${roles}"><input type="radio" name="rol" th:value="${r}" required>
+            <span th:text="${r == 'RESPONSABLE' ? ' Responsable (recepción)' : r == 'MEDICO' ? ' Médico' : r == 'ENFERMERA' ? ' Enfermera' : ' Admin (soporte)'}"></span></label>
+    </div>
+    <label for="contrasena">Contraseña temporal <small>(8 a 16, con mayúscula, número y símbolo)</small></label>
+    <div class="buscador"><input id="contrasena" type="text" name="contrasena" required minlength="8" maxlength="16">
+        <button class="btn sec" type="button" onclick="generar()">Generar</button></div>
+    <div class="aviso info">La primera vez que entre, el sistema le mostrará un código QR para Google Authenticator.</div>
+    <button class="btn" type="submit">Crear cuenta</button>
+</form>
+<div class="tarjeta" style="overflow-x:auto"><h2>Cuentas existentes</h2>
+<table class="t"><tr><th>Usuario</th><th>Tipo</th><th>Estado</th><th></th></tr>
+<tr th:each="u : ${usuarios}">
+    <td><b th:text="${u.username()}"></b><br><small th:text="${u.email()}"></small></td>
+    <td th:text="${u.userType()}"></td>
+    <td><span class="etq" th:classappend="${u.enabled()} ? (${u.totpConfirmed()} ? 'ok' : 'pend') : 'mal'" th:text="${u.enabled()} ? (${u.totpConfirmed()} ? 'Activa' : 'Falta escanear QR') : 'Desactivada'"></span></td>
+    <td th:if="${u.username() != yo and (admin or u.userType() != 'ADMIN')}">
+        <div class="fila">
+        <form th:action="@{/admin/usuarios/{id}/estado(id=${u.id()})}" method="post"><input type="hidden" name="activar" th:value="${!u.enabled()}">
+            <button class="btn chico" th:classappend="${u.enabled()} ? 'rojo' : 'verde'" type="submit" th:text="${u.enabled()} ? 'Desactivar' : 'Activar'"></button></form>
+        <form th:action="@{/admin/usuarios/{id}/reiniciar-2fa(id=${u.id()})}" method="post" onsubmit="return confirm('¿Reiniciar el autenticador de esta persona?')"><button class="btn chico sec" type="submit">Reiniciar autenticador</button></form>
+        </div></td>
+    <td th:unless="${u.username() != yo and (admin or u.userType() != 'ADMIN')}"><small>—</small></td>
+</tr></table></div>
+<script>
+function generar(){const U='ABCDEFGHJKLMNPQRSTUVWXYZ',L='abcdefghijkmnpqrstuvwxyz',N='23456789',S='!#$%&*?';
+ const all=U+L+N+S,r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+ let p=[U[r(U.length)],N[r(N.length)],S[r(S.length)]];while(p.length<12)p.push(all[r(all.length)]);
+ p.sort(()=>r(3)-1);document.getElementById('contrasena').value=p.join('');}
+</script>
+</main>
+</div>
+</body>
+</html>

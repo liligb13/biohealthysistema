@@ -1,0 +1,41 @@
+package biohealthy.models;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.TextStyle;
+import java.util.Locale;
+
+public record Cita(long id, long pacienteId, String pacienteNombre, String pacienteTelefono, long medicoId,
+                   String medicoNombre, String medicoColor, long servicioId, String servicioNombre,
+                   LocalDateTime fechaHora, String estado, String notas) {
+    public LocalDate fecha() { return fechaHora.toLocalDate(); }
+    public LocalTime hora() { return fechaHora.toLocalTime(); }
+    public boolean cancelada() { return "CANCELADA".equals(estado); }
+    public boolean confirmada() { return "CONFIRMADA".equals(estado); }
+
+    public String estadoTexto() {
+        return switch (estado) {
+            case "CONFIRMADA" -> "Confirmada";
+            case "CANCELADA" -> "Cancelada";
+            default -> "Por confirmar";
+        };
+    }
+
+    public String fechaTexto() {
+        String dia = fecha().getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.of("es", "MX"));
+        return dia + " " + fecha().getDayOfMonth() + " de "
+                + fecha().getMonth().getDisplayName(TextStyle.FULL, Locale.of("es", "MX"));
+    }
+
+    public String mensajeRecordatorio() {
+        return "Hola " + pacienteNombre.split(" ")[0] + ", le recordamos su cita en BioHealthy el "
+                + fechaTexto() + " a las " + hora() + " con " + medicoNombre
+                + ". ¿Nos confirma su asistencia? Gracias.";
+    }
+
+    public String telefonoWhatsapp() {
+        String digitos = pacienteTelefono == null ? "" : pacienteTelefono.replaceAll("\\D", "");
+        return digitos.length() == 10 ? "52" + digitos : digitos;
+    }
+}
