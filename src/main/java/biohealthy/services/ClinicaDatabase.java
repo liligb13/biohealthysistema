@@ -75,7 +75,6 @@ public class ClinicaDatabase {
                     + "estado TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK(estado IN ('PENDIENTE','CONFIRMADA','CANCELADA')),"
                     + "notas TEXT NOT NULL DEFAULT '',"
                     + "creada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
-            // Un médico no puede tener dos citas activas a la misma hora.
             s.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_citas_medico_hora ON citas(medico_id, fecha_hora) "
                     + "WHERE estado <> 'CANCELADA'");
             s.execute("CREATE INDEX IF NOT EXISTS ix_citas_fecha ON citas(fecha_hora)");
@@ -98,7 +97,6 @@ public class ClinicaDatabase {
             s.execute("ALTER TABLE servicios ADD COLUMN comision_tipo TEXT NOT NULL DEFAULT 'NINGUNA' "
                     + "CHECK(comision_tipo IN ('NINGUNA','FIJA','PORCENTAJE'))");
             s.execute("ALTER TABLE servicios ADD COLUMN comision_valor INTEGER NOT NULL DEFAULT 0 CHECK(comision_valor >= 0)");
-            // Reglas observadas en los reportes diarios: ozono menor 60/40; ozono mayor, $600 fijos al médico.
             s.execute("UPDATE servicios SET comision_tipo='PORCENTAJE', comision_valor=4000 WHERE nombre='Ozono menor'");
             s.execute("UPDATE servicios SET comision_tipo='FIJA', comision_valor=60000 WHERE nombre LIKE 'Ozono mayor%'");
         }

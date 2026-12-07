@@ -8,7 +8,7 @@
     <h1 th:text="${title}"></h1>
     <p class="sub" th:text="${message}"></p>
     <div class="tarjeta" th:if="${items != null}">
-        <h2>Qué incluirá</h2>
+        <h2>Qué incluira</h2>
         <table class="t"><tr th:each="i : ${items}"><td th:text="${i}"></td></tr></table>
     </div>
 </main>

@@ -13,7 +13,6 @@ public final class QrCodes {
     }
     public static String svg(String content) {
         try {
-            // Ancho/alto 1: zxing devuelve la matriz mínima (módulos + zona de silencio de 4 módulos).
             BitMatrix matrix = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 1, 1,
                     Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M,
                             EncodeHintType.MARGIN, 4));

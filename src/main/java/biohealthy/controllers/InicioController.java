@@ -14,7 +14,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/** Pantalla de inicio después de entrar: saludo, atajos grandes y las citas de hoy. */
 @Controller
 public class InicioController {
     private final ClinicaDatabase clinica;

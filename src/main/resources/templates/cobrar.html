@@ -11,10 +11,10 @@
 <form class="tarjeta" th:action="@{/caja/cobrar}" method="post" id="cobro">
     <input type="hidden" name="paciente" th:value="${paciente.id()}"><input type="hidden" name="cita" th:value="${cita != null ? cita.id() : 0}">
     <div class="fila"><span class="avatar" th:text="${paciente.iniciales()}"></span><div><b th:text="${paciente.nombre()}"></b><br><small th:text="|Exp. ${paciente.expediente()}|"></small></div></div>
-    <div th:if="${cita == null}"><label>¿Qué médico lo atendió?</label>
+    <div th:if="${cita == null}"><label>¿Qué medico lo atendió?</label>
     <div class="opciones"><label class="opcion" th:each="m : ${medicos}" th:style="|--c:${m.color()}|"><input type="radio" name="medico" th:value="${m.id()}" th:checked="${medicoSel == m.id()}" required><span><i class="punto" th:style="|background:${m.color()}|"></i><span th:text="${m.nombre()}"></span></span></label></div></div>
     <p th:if="${cita != null}" class="sub" style="margin-top:10px" th:text="|Cita de ${cita.hora()} con ${cita.medicoNombre()}|"></p>
-    <label>¿Qué se le cobra? <small>(marca uno o varios)</small></label>
+    <label>¿Qué se le cobra? <small>(puedes marcar uno o varios)</small></label>
     <div class="opciones">
         <div th:each="s : ${servicios}">
             <label class="opcion"><input type="checkbox" name="servicio" th:value="${s.id()}" th:data-precio="${s.precioCentavos()}" th:checked="${serviciosSel.contains(s.id())}" onchange="calc()"><span><span th:text="${s.nombre()}"></span><small th:text="${s.precio()}"></small></span></label>

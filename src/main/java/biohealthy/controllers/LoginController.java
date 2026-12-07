@@ -27,13 +27,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * Inicio de sesión en DOS pantallas (como GitHub):
- * 1) /login            usuario + contraseña + captcha de Cloudflare.
- * 2) /login/verificar  código de 6 dígitos del autenticador. Si la cuenta aún no lo ha configurado,
- *                      antes pasa por /login/configurar-2fa, que muestra el QR y la clave.
- * Entre ambos pasos la sesión NO tiene ningún permiso: solo guarda quién pasó el paso 1, por 5 minutos.
- */
 @Controller
 public class LoginController {
     private static final String PENDING_USER = "pending.user";
@@ -62,8 +55,6 @@ public class LoginController {
         return "redirect:/app";
     }
 
-    // ------------------------------------------------------------------ Paso 1: usuario + contraseña + captcha
-
     @GetMapping("/login")
     public String login(
             @RequestParam(name = "forgotPassword", defaultValue = "false") boolean forgotPassword,
@@ -71,9 +62,6 @@ public class LoginController {
             @RequestParam(name = "cancelar", defaultValue = "false") boolean cancel,
             HttpServletRequest request,
             Model model) {
-        // OJO: solo se cancela la verificación a medias cuando el usuario pulsa "Volver" (?cancelar=true).
-        // Cualquier otra visita a /login (por ejemplo el navegador pidiendo el favicon, que Spring Security
-        // redirige aquí) NO debe borrarla, o el código nunca llega a validarse.
         if (cancel) {
             clearPending(request.getSession(false));
         }
@@ -130,8 +118,6 @@ public class LoginController {
                 addLoginConfiguration(model);
                 return "login";
             }
-
-            // Primer factor correcto: se guarda SOLO quién es, sin ningún permiso, y se pide el código.
             HttpSession session = request.getSession(true);
             request.changeSessionId();
             session.setAttribute(PENDING_USER, check.user());
@@ -146,9 +132,6 @@ public class LoginController {
         }
     }
 
-    // ------------------------------------------------------------------ Paso 2: código del autenticador
-
-    /** Primera vez: muestra el QR y la clave para registrar BioHealthy en Google Authenticator. */
     @GetMapping("/login/configurar-2fa")
     public String setup(HttpServletRequest request, Model model) throws SQLException {
         PendingUser user = pending(request);
@@ -163,7 +146,6 @@ public class LoginController {
         return "configurar-2fa";
     }
 
-    /** Siguientes veces: solo pide el código de 6 dígitos. */
     @GetMapping("/login/verificar")
     public String verify(HttpServletRequest request, Model model) throws SQLException {
         PendingUser user = pending(request);
@@ -208,7 +190,6 @@ public class LoginController {
             audit(result == AuthDatabase.Result.LOCKED ? "LOGIN_LOCKED" : "SECOND_FACTOR_FAILED",
                     user.username(), ip, "");
         }
-        // Un código incorrecto NO saca al usuario de la pantalla: se queda aquí, ve el aviso y puede reintentar.
         session.setAttribute(PENDING_EXPIRES, System.currentTimeMillis() + PENDING_MILLIS);
         if (result == AuthDatabase.Result.LOCKED) {
             model.addAttribute("error",
@@ -226,8 +207,6 @@ public class LoginController {
         return "verificar";
     }
 
-    // ------------------------------------------------------------------ Apoyo
-
     private void completeLogin(PendingUser user, HttpServletRequest request, HttpServletResponse response) {
         clearPending(request.getSession(false));
         request.getSession(true);
@@ -244,8 +223,6 @@ public class LoginController {
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
     }
-
-    /** Quién pasó el paso 1 (y sigue dentro de los 5 minutos), o null. */
     private PendingUser pending(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         String reason;

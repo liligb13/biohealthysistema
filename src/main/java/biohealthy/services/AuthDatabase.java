@@ -437,7 +437,6 @@ public final class AuthDatabase {
                 changed = update.executeUpdate() == 1;
             }
             if (changed) {
-                // Con autenticador nuevo, los fallos anteriores (y un bloqueo vigente) ya no aplican.
                 try (PreparedStatement find = connection.prepareStatement(
                         "SELECT id FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE")) {
                     find.setString(1, identifier.trim());

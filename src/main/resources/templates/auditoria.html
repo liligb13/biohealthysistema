@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Auditoría')}"></head>
+<head th:replace="~{layout :: head('Auditoria')}"></head>
 <body>
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<h1>Registro de auditoría</h1><p class="sub">Los últimos 100 eventos (hora UTC).</p>
+<h1>Registro de auditoria</h1><p class="sub"> solo para ver los inicios de sesión y otras actividades importantes.</p>
 <div class="tarjeta" style="overflow-x:auto">
 <table class="t"><thead><tr><th>Fecha</th><th>Evento</th><th>Usuario</th><th>IP</th><th>Detalle</th></tr></thead>
 <tbody><tr th:each="entry : ${entries}"><td th:text="${entry.occurredAt()}"></td><td th:text="${entry.event()}"></td><td th:text="${entry.username()}"></td><td th:text="${entry.ip()}"></td><td th:text="${entry.detail()}"></td></tr></tbody></table></div>

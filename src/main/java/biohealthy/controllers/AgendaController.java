@@ -30,7 +30,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AgendaController {
-    /** Una cita de mañana que falta confirmar, con el enlace de WhatsApp ya armado. */
     public record Recordatorio(Cita cita, String enlace) {
     }
 
@@ -50,13 +49,11 @@ public class AgendaController {
         }
     }
 
-    // ------------------------------------------------------------------ Vista semanal
-
     @GetMapping("/agenda")
     public String semana(@RequestParam(required = false) String semana, @RequestParam(defaultValue = "0") long medico,
             Model model) throws SQLException {
         LocalDate lunes = Clinica.lunesDe(fecha(semana, Clinica.hoy()));
-        LocalDate fin = lunes.plusDays(6); // lunes a sábado
+        LocalDate fin = lunes.plusDays(6); 
         List<Cita> citas = clinica.citasEntre(lunes, fin, medico);
         Map<String, List<Cita>> mapa = new HashMap<>();
         for (Cita cita : citas) {
@@ -101,8 +98,6 @@ public class AgendaController {
         return lista;
     }
 
-    // ------------------------------------------------------------------ Nueva cita
-
     @GetMapping("/agenda/nueva")
     public String nueva(@RequestParam(defaultValue = "0") long paciente, @RequestParam(defaultValue = "") String q,
             @RequestParam(required = false) String fecha, @RequestParam(required = false) String hora,
@@ -110,7 +105,6 @@ public class AgendaController {
         model.addAttribute("activo", "agenda");
         Paciente elegido = paciente > 0 ? clinica.buscarPaciente(paciente).orElse(null) : null;
         if (elegido == null) {
-            // Paso 1: ¿quién es el paciente?
             model.addAttribute("q", q);
             model.addAttribute("pacientes", clinica.listarPacientes(q, 12));
             model.addAttribute("fecha", fecha);
@@ -152,7 +146,6 @@ public class AgendaController {
         try {
             hh = LocalTime.parse(hora);
         } catch (DateTimeParseException ignored) {
-            // se avisa abajo
         }
         List<String> errores = new ArrayList<>();
         boolean medicoOk = clinica.medicosActivos().stream().anyMatch(m -> m.id() == medico);
@@ -187,8 +180,6 @@ public class AgendaController {
                 servicio > 0 ? String.valueOf(servicio) : null, errores);
     }
 
-    // ------------------------------------------------------------------ Detalle, confirmar, cancelar
-
     @GetMapping("/agenda/{id}")
     public String detalle(@PathVariable long id, Model model) throws SQLException {
         Cita cita = clinica.buscarCita(id).orElse(null);
@@ -221,8 +212,6 @@ public class AgendaController {
         }
         return "redirect:/agenda";
     }
-
-    // ------------------------------------------------------------------ Reporte semanal
 
     public record ResumenMedico(Medico medico, int total, int confirmadas, int porConfirmar, List<Cita> citas) {
     }

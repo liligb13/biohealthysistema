@@ -1,5 +1,4 @@
 package biohealthy;
-
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.CajaDatabase;
 import biohealthy.services.ClinicaDatabase;
@@ -65,7 +64,6 @@ public class WebLoginApplication {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
                 Desktop.getDesktop().browse(URI.create(url));
             } else {
-                // Fallback para Windows
                 Runtime.getRuntime().exec(new String[]{"cmd", "/c", "start", url});
             }
         } catch (IOException e) {

@@ -12,7 +12,6 @@ public class PacienteForm {
     private String correo = "";
     private String nacimiento = "";
     private String notas = "";
-
     public String getNombre() { return nombre; }
     public void setNombre(String valor) { nombre = limpiar(valor); }
     public String getDireccion() { return direccion; }

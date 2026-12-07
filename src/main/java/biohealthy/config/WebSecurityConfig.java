@@ -30,7 +30,6 @@ public class WebSecurityConfig {
                         .requestMatchers("/", "/login", "/login/verificar", "/login/configurar-2fa", "/error", "/favicon.ico",
                                 "/logo.png", "/icono-usuario.png", "/icono-contrasena.png")
                         .permitAll()
-                        // Cada ruta exige un PERMISO (ver Roles.java), no un nombre de rol.
                         .requestMatchers("/admin/auditoria").hasAuthority(Permission.VER_AUDITORIA.name())
                         .requestMatchers("/admin/**").hasAuthority(Permission.ADMINISTRAR_USUARIOS.name())
                         .requestMatchers("/expedientes/**").hasAuthority(Permission.VER_EXPEDIENTE_CLINICO.name())
@@ -45,7 +44,6 @@ public class WebSecurityConfig {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login"))
                         .accessDeniedHandler((request, response, exception) -> {
-                            // Intento de entrar a una pantalla sin permiso: se registra y se responde 403.
                             var authentication = SecurityContextHolder.getContext().getAuthentication();
                             String user = authentication != null ? authentication.getName() : "anonimo";
                             try {

@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Cuentas del personal: crear, desactivar y reiniciar el autenticador. Sin tocar la consola. */
 @Controller
 public class UsuariosController {
     private static final List<String> ROLES_RESPONSABLE = List.of("RESPONSABLE", "MEDICO", "ENFERMERA");
@@ -31,7 +30,6 @@ public class UsuariosController {
         return a.getAuthorities().stream().anyMatch(g -> g.getAuthority().equals(Permission.VER_AUDITORIA.name()));
     }
 
-    /** Solo el ADMIN técnico puede tocar cuentas ADMIN; nadie puede desactivarse a sí mismo. */
     private boolean puedeTocar(Authentication a, UserRow objetivo) {
         return (esAdmin(a) || !"ADMIN".equals(objetivo.userType())) && !objetivo.username().equalsIgnoreCase(a.getName());
     }

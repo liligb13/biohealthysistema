@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Precios, reglas de comisión y médicos. Todo editable sin programar. */
 @Controller
 public class AjustesController {
     private final ClinicaDatabase clinica;
@@ -34,7 +33,6 @@ public class AjustesController {
         return "ajustes";
     }
 
-    /** Devuelve {tipo, valor} ya validados. Lanza IllegalArgumentException con mensaje para la pantalla. */
     private static long[] comision(String tipo, String valor) {
         return switch (tipo) {
             case "NINGUNA" -> new long[] {0, 0};

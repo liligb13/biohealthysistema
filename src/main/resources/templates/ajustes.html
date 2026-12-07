@@ -5,15 +5,15 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<h1>Precios, comisiones y médicos</h1>
-<p class="sub">Cambia aquí lo que antes habría que programar. Los cobros ya hechos no se alteran.</p>
+<h1>Precios, comisiones y medicos</h1>
+<p class="sub">Cambia aqui lo que antes habría que programar. Los cobros ya hechos no se alteran.</p>
 <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div><div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 <div class="tarjeta"><h2>Servicios y tratamientos</h2>
-<p class="sub">Comisión del médico: <b>Fija</b> (ej. $600 por tratamiento) o <b>Porcentaje</b> (ej. 40% de lo cobrado). El resto es de la clínica. Los precios incluyen IVA.</p>
+<p class="sub">Comisión del medico: <b>Fija</b> (ej. $600 por tratamiento) o <b>Porcentaje</b> (ej. 40% de lo cobrado). El resto es de la clínica. Los precios incluyen IVA.</p>
 <form th:each="s : ${servicios}" th:action="@{/ajustes/servicios/{id}(id=${s.id()})}" method="post" class="fila" style="padding:12px 0;border-top:1px solid #eef2f7;align-items:flex-end">
     <div style="flex:2;min-width:180px"><label>Nombre</label><input type="text" name="nombre" th:value="${s.nombre()}" required maxlength="60"></div>
     <div style="flex:1;min-width:110px"><label>Precio ($)</label><input type="text" name="precio" th:value="${s.precioEntrada()}" inputmode="decimal" required></div>
-    <div style="flex:1;min-width:150px"><label>Comisión del médico</label><select name="comisionTipo">
+    <div style="flex:1;min-width:150px"><label>Comisión del medico</label><select name="comisionTipo">
         <option value="NINGUNA" th:selected="${s.comisionTipo() == 'NINGUNA'}">Sin comisión</option>
         <option value="FIJA" th:selected="${s.comisionTipo() == 'FIJA'}">Monto fijo ($)</option>
         <option value="PORCENTAJE" th:selected="${s.comisionTipo() == 'PORCENTAJE'}">Porcentaje (%)</option></select></div>
@@ -28,17 +28,17 @@
     <div style="flex:1;min-width:90px"><label>Valor</label><input type="text" name="comisionValor" inputmode="decimal"></div>
     <button class="btn" type="submit">Agregar</button>
 </form></div>
-<div class="tarjeta"><h2>Médicos</h2>
+<div class="tarjeta"><h2>Medicos</h2>
 <form th:each="m : ${medicos}" th:action="@{/ajustes/medicos/{id}(id=${m.id()})}" method="post" class="fila" style="padding:12px 0;border-top:1px solid #eef2f7;align-items:flex-end">
     <div style="flex:2;min-width:200px"><label>Nombre</label><input type="text" name="nombre" th:value="${m.nombre()}" required></div>
-    <div style="flex:1;min-width:120px"><label>Cédula</label><input type="text" name="cedula" th:value="${m.cedula()}"></div>
+    <div style="flex:1;min-width:120px"><label>Cedula</label><input type="text" name="cedula" th:value="${m.cedula()}"></div>
     <div><label>Color en la agenda</label><input type="color" name="color" th:value="${m.color()}" style="width:70px;height:48px;padding:2px;border:2px solid var(--borde);border-radius:12px"></div>
     <label class="opcion" style="flex:none"><input type="checkbox" name="activo" value="true" th:checked="${m.activo()}"><span style="padding:12px 14px">Activo</span></label>
     <button class="btn" type="submit"></button>
 </form>
 <form th:action="@{/ajustes/medicos}" method="post" class="fila" style="padding:14px 0;border-top:2px solid var(--borde);align-items:flex-end">
-    <div style="flex:2;min-width:200px"><label>Médico nuevo</label><input type="text" name="nombre" required placeholder="Dr. Nombre Apellido"></div>
-    <div style="flex:1;min-width:120px"><label>Cédula</label><input type="text" name="cedula"></div>
+    <div style="flex:2;min-width:200px"><label>Medico nuevo</label><input type="text" name="nombre" required placeholder="Dr. Nombre Apellido"></div>
+    <div style="flex:1;min-width:120px"><label>Cedula</label><input type="text" name="cedula"></div>
     <div><label>Color</label><input type="color" name="color" value="#2ca02c" style="width:70px;height:48px;padding:2px;border:2px solid var(--borde);border-radius:12px"></div>
     <button class="btn" type="submit">Agregar</button>
 </form></div>

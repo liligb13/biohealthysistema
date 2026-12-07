@@ -27,7 +27,7 @@ public final class Cobros {
         long total = items.stream().mapToLong(Item::cobrado).sum();
         long comision = items.stream().mapToLong(Item::comision).sum();
         if (total == 0) {
-            return new Calculo(0, 0, 0, comision); // todo cortesía: no hay forma de pago
+            return new Calculo(0, 0, 0, comision); 
         }
         return switch (metodo == null ? "" : metodo) {
             case "EFECTIVO" -> new Calculo(total, total, 0, comision);

@@ -33,7 +33,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Caja: cobrar, corte del día y reporte de comisiones. */
 @Controller
 public class CajaController {
     private final ClinicaDatabase clinica;
@@ -53,8 +52,6 @@ public class CajaController {
             return porDefecto;
         }
     }
-
-    // ------------------------------------------------------------------ Caja del día
 
     @GetMapping("/caja")
     public String inicio(@RequestParam(required = false) String dia, Model model) throws SQLException {
@@ -76,7 +73,6 @@ public class CajaController {
         return "caja";
     }
 
-    // ------------------------------------------------------------------ Cobrar
 
     @GetMapping("/caja/cobrar")
     public String cobrar(@RequestParam(defaultValue = "0") long cita, @RequestParam(defaultValue = "0") long paciente,
@@ -167,8 +163,6 @@ public class CajaController {
         return formulario(model, p, laCita, medicoFinal, elegidos, cortesias, metodo, efectivo, errores);
     }
 
-    // ------------------------------------------------------------------ Corte del día
-
     @GetMapping("/caja/corte")
     public String corte(@RequestParam(required = false) String dia, Model model) throws SQLException {
         LocalDate d = fecha(dia, Clinica.hoy());
@@ -187,8 +181,6 @@ public class CajaController {
         LocalDate d = fecha(dia, Clinica.hoy());
         return csv("corte-" + d, caja.cobrosEntre(d, d.plusDays(1), 0));
     }
-
-    // ------------------------------------------------------------------ Comisiones
 
     @GetMapping("/caja/comisiones")
     public String comisiones(@RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
@@ -227,7 +219,6 @@ public class CajaController {
 
     private static String celda(String texto) {
         String t = texto == null ? "" : texto;
-        // Evita que Excel ejecute fórmulas escritas en nombres.
         if (!t.isEmpty() && "=+-@".indexOf(t.charAt(0)) >= 0) {
             t = "'" + t;
         }

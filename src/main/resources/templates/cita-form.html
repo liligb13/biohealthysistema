@@ -7,12 +7,12 @@
 <main class="main">
 <p><a th:href="@{/agenda/nueva}">← Elegir otro paciente</a></p>
 <h1>Nueva cita</h1>
-<p class="sub"><b>Paso 2 de 2:</b>médico, tratamiento y hora.</p>
+<p class="sub"><b>Paso 2 de 2:</b>medico, tratamiento y hora.</p>
 <div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
 <form class="tarjeta" th:action="@{/agenda}" method="post">
     <input type="hidden" name="paciente" th:value="${paciente.id()}">
     <div class="fila"><span class="avatar" th:text="${paciente.iniciales()}"></span><div><b th:text="${paciente.nombre()}"></b><br><small th:text="|Exp. ${paciente.expediente()} · ${paciente.telefono()}|"></small></div></div>
-    <label>¿Con qué médico?</label>
+    <label>¿Con qué medico?</label>
     <div class="opciones">
         <label class="opcion" th:each="m : ${medicos}" th:style="|--c:${m.color()}|"><input type="radio" name="medico" th:value="${m.id()}" th:checked="${medicoSel == m.id()}" required>
             <span><i class="punto" th:style="|background:${m.color()}|"></i><span th:text="${m.nombre()}"></span><small th:text="|Cédula ${m.cedula()}|"></small></span></label>

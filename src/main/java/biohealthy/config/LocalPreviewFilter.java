@@ -15,7 +15,6 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Provides read-only, mock-authorized page previews only for loopback requests when explicitly enabled. */
 public final class LocalPreviewFilter extends OncePerRequestFilter {
     public static final String REQUEST_ATTRIBUTE = "biohealthy.local-preview";
 

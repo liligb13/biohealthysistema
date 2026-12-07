@@ -52,7 +52,7 @@ public final class SecretCipher {
     public String encrypt(String plain) {
         try {
             byte[] iv = new byte[IV_BYTES];
-            RANDOM.nextBytes(iv); // IV nuevo y aleatorio en cada cifrado: nunca se repite con la misma clave
+            RANDOM.nextBytes(iv); 
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
             byte[] encrypted = cipher.doFinal(plain.getBytes(java.nio.charset.StandardCharsets.UTF_8));

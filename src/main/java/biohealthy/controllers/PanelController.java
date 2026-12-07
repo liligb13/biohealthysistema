@@ -6,7 +6,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/** Pantallas protegidas por permiso (ver WebSecurityConfig). Las de expedientes y citas son marcadores de posición. */
 @Controller
 public class PanelController {
     private final AuthDatabase authDatabase;
@@ -27,7 +26,7 @@ public class PanelController {
         model.addAttribute("activo", "expedientes");
         model.addAttribute("title", "Expedientes clínicos");
         model.addAttribute("message", "Historia clínica y notas de evolución por médico.");
-        model.addAttribute("items", java.util.List.of("Historia clínica (BH-F04)", "Nota de evolución (BH-F05)",
+        model.addAttribute("items", java.util.List.of("Historia clínica", "Nota de evolución",
                 "Hoja de enfermería (BH-F06 / BH-F12)"));
         return "seccion";
     }
