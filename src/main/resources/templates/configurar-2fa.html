@@ -42,7 +42,7 @@
     </ol>
 
     <div class="qr" th:utext="${qrSvg}"></div>
-    <p class="subtitle" style="margin:10px 0 0">¿No puedes escanear? Elige <strong>Introducir una clave de configuración</strong> (basada en tiempo) y escribe:</p>
+    <p class="subtitle" style="margin:10px 0 0">¿No puedes escanear? Elige <strong>Introducir una clave de configuración</strong> basada en tiempo y escribe:</p>
     <p class="key" th:text="${secretGrouped}"></p>
 
     <form th:action="@{/login/verificar}" method="post" autocomplete="off">

@@ -5,7 +5,7 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<p class="noprint"><a th:href="@{/caja}">← Caja</a></p>
+<p class="noprint"><a th:href="@{/caja}">Caja</a></p>
 <div class="fila" style="justify-content:space-between"><div><h1>Corte del día</h1><p class="sub" th:text="${dia}"></p></div>
 <div class="fila noprint"><a class="btn sec chico" th:href="@{/caja/corte(dia=${anterior})}">←</a><a class="btn sec chico" th:href="@{/caja/corte(dia=${siguiente})}">→</a>
 <a class="btn sec" th:href="@{/caja/corte.csv(dia=${dia})}">Excel</a><button class="btn" type="button" onclick="window.print()">Imprimir / PDF</button></div></div>
@@ -14,13 +14,13 @@
     <div class="tarjeta"><small>Tarjeta</small><br><b style="font-size:30px" th:text="${corte.tarjetaTexto()}"></b></div>
     <div class="tarjeta"><small>Total del día</small><br><b style="font-size:30px" th:text="${corte.totalTexto()}"></b><br><small th:text="|${corte.cobros()} cobros · ${corte.cortesias()} cortesías · IVA incluido ${corte.ivaTexto()}|"></small></div>
 </div>
-<div class="tarjeta"><h2>Por médico</h2>
-<table class="t"><tr><th>Médico</th><th>Cobros</th><th>Ingreso</th><th>Comisión del médico</th><th>Parte de la clínica</th></tr>
+<div class="tarjeta"><h2>Por medico</h2>
+<table class="t"><tr><th>Medico</th><th>Cobros</th><th>Ingreso</th><th>Comisión del medico</th><th>Parte de la clínica</th></tr>
 <tr th:each="l : ${corte.porMedico()}"><td><i class="punto" th:style="|background:${l.color()}|"></i><span th:text="${l.medico()}"></span></td><td th:text="${l.cobros()}"></td><td th:text="${l.ingresoTexto()}"></td><td th:text="${l.comisionTexto()}"></td><td th:text="${l.clinicaTexto()}"></td></tr>
 <tr><td><b>Total</b></td><td th:text="${corte.cobros()}"></td><td><b th:text="${corte.totalTexto()}"></b></td><td><b th:text="${corte.comisionesTexto()}"></b></td><td><b th:text="${corte.clinicaTexto()}"></b></td></tr></table></div>
 <div class="tarjeta" style="overflow-x:auto"><h2>Detalle</h2>
 <div class="vacio" th:if="${#lists.isEmpty(cobros)}">No hubo cobros este día.</div>
-<table class="t" th:unless="${#lists.isEmpty(cobros)}"><tr><th>Hora</th><th>Paciente</th><th>Servicios</th><th>Médico</th><th>Pago</th><th>Total</th></tr>
+<table class="t" th:unless="${#lists.isEmpty(cobros)}"><tr><th>Hora</th><th>Paciente</th><th>Servicios</th><th>Medico</th><th>Pago</th><th>Total</th></tr>
 <tr th:each="c : ${cobros}"><td th:text="${c.fechaHora().toLocalTime()}"></td><td th:text="${c.pacienteNombre()}"></td><td th:text="${c.servicios()}"></td><td th:text="${c.medicoNombre()}"></td>
 <td th:text="${c.metodo() == 'Combinado'} ? |Combinado ( ${c.efectivo()} +  ${c.tarjeta()})| : ${c.metodo()}"></td><td th:text="${c.total()}"></td></tr></table></div>
 </main>

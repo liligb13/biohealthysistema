@@ -22,13 +22,13 @@
     <div class="modulos">
         <a class="modulo" th:if="${puedeMedico}" th:href="${puedeAgenda} ? @{/agenda} : @{/expedientes}">
             <div class="cab"><span class="ico"><span class="ic i-medico"></span></span><span class="num">01</span></div>
-            <h3>Médico</h3>
-            <p>Agenda de citas por médico, pacientes y expediente clínico.</p>
-            <div class="pie"><span>Agenda | Pacientes | Expedientes</span><span class="ic i-flecha"></span></div>
+            <h3>Medico</h3>
+            <p>Agenda de citas por medico, pacientes y expediente clínico.</p>
+            <div class="pie"><span class="pronto">no esta todavia </span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo verde" th:if="${puedeEnfermeria}" th:href="@{/enfermeria}">
             <div class="cab"><span class="ico"><span class="ic i-enfermeria"></span></span><span class="num">02</span></div>
-            <h3>Enfermería</h3>
+            <h3>Enfermeria</h3>
             <p>Hoja de enfermería y bitácoras de ozono y signos vitales.</p>
             <div class="pie"><span class="pronto">no esta todavia </span><span class="ic i-flecha"></span></div>
         </a>
@@ -36,7 +36,7 @@
             <div class="cab"><span class="ico"><span class="ic i-pos"></span></span><span class="num">03</span></div>
             <h3>Punto de venta</h3>
             <p>Cobro en efectivo, tarjeta o combinado, con cortesías.</p>
-            <div class="pie"><span>Cobros del día</span><span class="ic i-flecha"></span></div>
+            <div class="pie"><span class="pronto">no esta todavia </span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo verde" th:if="${puedeEnfermeria}" th:href="@{/almacen}">
             <div class="cab"><span class="ico"><span class="ic i-almacen"></span></span><span class="num">04</span></div>
@@ -48,13 +48,13 @@
             <div class="cab"><span class="ico"><span class="ic i-reportes"></span></span><span class="num">05</span></div>
             <h3>Reportes</h3>
             <p>Corte del día, comisiones por médico y citas de la semana.</p>
-            <div class="pie"><span>Corte | Comisiones | Citas</span><span class="ic i-flecha"></span></div>
+            <div class="pie"><span class="pronto">no esta todavia </span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo" th:if="${!puedeMedico and !puedeEnfermeria and !puedeClinica and puedeUsuarios}" th:href="@{/admin/usuarios}">
             <div class="cab"><span class="ico"><span class="ic i-cuentas"></span></span></div>
             <h3>Administracion</h3>
-            <p>Cuentas del personal y registro de auditoría.</p>
-            <div class="pie"><span>Cuentas | Auditoría</span><span class="ic i-flecha"></span></div>
+            <p>Cuentas del personal.</p>
+            <div class="pie"><span>Cuentas</span><span class="ic i-flecha"></span></div>
         </a>
     </div>
 </main>

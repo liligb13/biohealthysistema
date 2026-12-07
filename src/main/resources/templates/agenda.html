@@ -15,13 +15,13 @@
     <div th:each="r : ${recordatorios}" class="fila" style="margin-top:10px;font-weight:400">
         <span th:text="|${r.cita().hora()} · ${r.cita().pacienteNombre()} (${r.cita().medicoNombre()})|"></span>
         <a class="btn chico verde" th:href="${r.enlace()}" target="_blank" rel="noopener">WhatsApp</a>
-        <form th:action="@{/agenda/{id}/confirmar(id=${r.cita().id()})}" method="post"><input type="hidden" name="volver" value="agenda"><button class="btn chico sec" type="submit">✓ Ya confirmó</button></form>
+        <form th:action="@{/agenda/{id}/confirmar(id=${r.cita().id()})}" method="post"><input type="hidden" name="volver" value="agenda"><button class="btn chico sec" type="submit">Ya confirmó</button></form>
     </div>
 </div>
 <div class="nav-sem noprint">
-    <a class="btn sec chico" th:href="@{/agenda(semana=${anterior},medico=${medicoSel})}">← Anterior</a>
+    <a class="btn sec chico" th:href="@{/agenda(semana=${anterior},medico=${medicoSel})}">Anterior</a>
     <a class="btn sec chico" th:href="@{/agenda(medico=${medicoSel})}">Hoy</a>
-    <a class="btn sec chico" th:href="@{/agenda(semana=${siguiente},medico=${medicoSel})}">Siguiente →</a>
+    <a class="btn sec chico" th:href="@{/agenda(semana=${siguiente},medico=${medicoSel})}">Siguiente</a>
     <b th:text="|${tituloSemana} · ${totalSemana} citas|"></b>
     <span class="filtros" style="margin-left:auto">
         <a class="chip" th:classappend="${medicoSel == 0} ? 'on'" th:href="@{/agenda(semana=${lunes})}">Todos</a>

@@ -5,10 +5,10 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<p class="noprint"><a th:href="@{/agenda(semana=${lunes})}">← Agenda</a></p>
+<p class="noprint"><a th:href="@{/agenda(semana=${lunes})}">Agenda</a></p>
 <div class="fila" style="justify-content:space-between"><div><h1>Reporte semanal de citas</h1>
 <p class="sub" th:text="|Del ${lunes} al ${domingo}|"></p></div>
-<div class="fila noprint"><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${anterior})}">← Anterior</a><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${siguiente})}">Siguiente →</a>
+<div class="fila noprint"><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${anterior})}">Anterior</a><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${siguiente})}">Siguiente</a>
 <button class="btn" type="button" onclick="window.print()">Imprimir / guardar PDF</button></div></div>
 <div class="grid">
     <div class="tarjeta"><b style="font-size:30px" th:text="${total}"></b><br>citas en la semana</div>
