@@ -9,7 +9,10 @@
 <div class="fila" style="justify-content:space-between"><div><h1>Reporte semanal de citas</h1>
 <p class="sub" th:text="|Del ${lunes} al ${domingo}|"></p></div>
 <div class="fila noprint"><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${anterior})}">Anterior</a><a class="btn sec chico" th:href="@{/agenda/reporte(semana=${siguiente})}">Siguiente</a>
-<button class="btn" type="button" onclick="window.print()">Imprimir / guardar PDF</button></div></div>
+<a class="btn sec" th:href="@{/agenda/reporte.xlsx(semana=${lunes})}">Excel</a>
+<a class="btn sec" th:href="@{/agenda/reporte.csv(semana=${lunes})}">CSV</a>
+<a class="btn sec" th:href="@{/agenda/reporte.pdf(semana=${lunes})}">Descargar PDF</a>
+<button class="btn" type="button" onclick="window.print()">Imprimir</button></div></div>
 <div class="grid">
     <div class="tarjeta"><b style="font-size:30px" th:text="${total}"></b><br>citas en la semana</div>
     <div class="tarjeta"><b style="font-size:30px" th:text="${canceladas}"></b><br>canceladas</div>

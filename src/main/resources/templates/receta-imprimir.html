@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Receta médica')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main receta-main">
+    <div class="fila noprint" style="justify-content:space-between;margin-bottom:20px">
+        <a th:href="@{/expedientes/recetas}">← Recetas médicas</a>
+        <button class="btn" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+    </div>
+    <div class="aviso bien noprint" th:if="${ok}" th:text="${ok}"></div>
+    <article class="receta">
+        <header class="receta-header">
+            <div class="receta-marca">
+                <img th:src="@{/logo.png}" alt="Bio Healthy">
+                <div><b>Núcleo Médico</b><strong>Bio Healthy</strong></div>
+            </div>
+            <div class="receta-doctor">
+                <h1 th:text="${receta.medicoNombre()}"></h1>
+                <p th:if="${!receta.especialidad().isBlank()}" th:text="${receta.especialidad()}"></p>
+                <p>Médico cirujano · Cédula profesional <span th:text="${receta.cedula()}"></span></p>
+                <p th:if="${!receta.cedulaEstatal().isBlank()}" th:text="|Cédula estatal / registro: ${receta.cedulaEstatal()}|"></p>
+            </div>
+        </header>
+        <section class="receta-datos">
+            <div><b>Fecha de expedición:</b><span th:text="${receta.fecha()}"></span></div>
+            <div><b>Nombre completo del paciente:</b><span th:text="${receta.pacienteNombre()}"></span></div>
+            <div><b>Fecha de nacimiento:</b><span th:text="${receta.nacimiento()}"></span></div>
+            <div><b>Sexo:</b><span th:text="${receta.sexo() == 'F' ? 'Femenino' : (receta.sexo() == 'M' ? 'Masculino' : 'Otro')}"></span></div>
+            <div><b>Alergias:</b><span th:text="${receta.alergia() ? 'Sí · ' + receta.alergias() : 'No'}"></span></div>
+        </section>
+        <section class="receta-rx">
+            <h2>RX</h2>
+            <div class="receta-indicaciones" th:text="${receta.indicaciones()}"></div>
+        </section>
+        <div class="receta-firma"><span>Firma</span></div>
+        <footer class="receta-footer">
+            <p>Tel. (662) 260 8586 &nbsp; · &nbsp; WhatsApp (662) 141 4062</p>
+            <p>Blvd. García Morales No. 330, Col. El Llano, C.P. 83210, Hermosillo, Sonora.</p>
+        </footer>
+    </article>
+</main>
+</div>
+<style>
+.receta{max-width:760px;min-height:970px;margin:0 auto;background:#fff;border:1px solid #d5e0e5;padding:30px 34px 22px;display:flex;flex-direction:column;color:#1d3440}
+.receta-header{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:3px solid #2679b8;padding-bottom:14px}
+.receta-marca{display:flex;align-items:center;gap:10px;min-width:190px}
+.receta-marca img{width:48px;height:48px;object-fit:contain}
+.receta-marca b,.receta-marca strong{display:block;line-height:1.15}
+.receta-marca strong{font-size:23px;color:#397ca1}
+.receta-doctor{text-align:right}
+.receta-doctor h1{font-size:19px;color:#fff;background:#2679b8;padding:9px 12px;margin:0 0 5px}
+.receta-doctor p{margin:2px 0;font-size:11px}
+.receta-datos{padding:24px 2px 12px;display:grid;gap:15px}
+.receta-datos div{display:flex;gap:12px;min-height:20px}
+.receta-datos b{min-width:180px;font-weight:500}
+.receta-rx{flex:1;padding:8px 2px}
+.receta-rx h2{color:#2679b8;margin:0 0 16px}
+.receta-indicaciones{white-space:pre-wrap;line-height:1.8;min-height:360px}
+.receta-firma{width:260px;margin:28px auto 42px;border-top:1px solid #555;text-align:center;padding-top:5px;font-size:12px}
+.receta-footer{border-bottom:5px solid #2679b8;border-top:2px solid #5b9e50;padding:8px 0 4px;text-align:center;font-size:11px}
+.receta-footer p{margin:4px 0}
+@media print{.receta-main{padding:0!important}.receta{border:0;max-width:none;min-height:0;padding:16mm 13mm 8mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}.receta-header h1{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</body>
+</html>

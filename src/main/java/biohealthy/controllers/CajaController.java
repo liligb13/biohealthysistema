@@ -12,7 +12,9 @@ import biohealthy.services.CajaDatabase;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.Cobros;
 import biohealthy.services.Corte;
+import biohealthy.services.ReportExport;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -66,6 +68,8 @@ public class CajaController {
         List<Cobro> cobros = caja.cobrosEntre(d, d.plusDays(1), 0);
         model.addAttribute("dia", d);
         model.addAttribute("esHoy", d.equals(Clinica.hoy()));
+        model.addAttribute("cerrado", caja.diaCerrado(d));
+        model.addAttribute("cajaBloqueada", caja.diaCerrado(Clinica.hoy()));
         model.addAttribute("porCobrar", porCobrar);
         model.addAttribute("cobros", cobros);
         model.addAttribute("corte", Corte.de(cobros));
@@ -78,6 +82,9 @@ public class CajaController {
     public String cobrar(@RequestParam(defaultValue = "0") long cita, @RequestParam(defaultValue = "0") long paciente,
             @RequestParam(defaultValue = "") String q, Model model) throws SQLException {
         model.addAttribute("activo", "caja");
+        if (caja.diaCerrado(Clinica.hoy())) {
+            return "redirect:/caja";
+        }
         Cita laCita = cita > 0 ? clinica.buscarCita(cita).orElse(null) : null;
         if (laCita != null) {
             if (caja.citasCobradas().contains(laCita.id())) {
@@ -151,6 +158,10 @@ public class CajaController {
         if (errores.isEmpty()) {
             long id = caja.registrar(laCita != null ? laCita.id() : 0, paciente, medicoFinal,
                     LocalDateTime.now(Clinica.ZONA), items, calculo, a.getName());
+            if (id == -2) {
+                flash.addFlashAttribute("error", "La caja de hoy ya está cerrada. No se puede registrar el cobro.");
+                return "redirect:/caja";
+            }
             if (id < 0) {
                 flash.addFlashAttribute("error", "Esa cita ya estaba cobrada.");
                 return "redirect:/caja";
@@ -172,6 +183,9 @@ public class CajaController {
         model.addAttribute("siguiente", d.plusDays(1));
         model.addAttribute("cobros", cobros);
         model.addAttribute("corte", Corte.de(cobros));
+        model.addAttribute("cerrado", caja.diaCerrado(d));
+        model.addAttribute("cierre", caja.cierre(d));
+        model.addAttribute("esHoy", d.equals(Clinica.hoy()));
         model.addAttribute("activo", "corte");
         return "corte";
     }
@@ -180,6 +194,55 @@ public class CajaController {
     public ResponseEntity<byte[]> corteCsv(@RequestParam(required = false) String dia) throws SQLException {
         LocalDate d = fecha(dia, Clinica.hoy());
         return csv("corte-" + d, caja.cobrosEntre(d, d.plusDays(1), 0));
+    }
+
+    @GetMapping("/caja/corte.xlsx")
+    public ResponseEntity<byte[]> corteExcel(@RequestParam(required = false) String dia)
+            throws SQLException, IOException {
+        LocalDate d = fecha(dia, Clinica.hoy());
+        return ReportExport.excel("corte-" + d, "Corte del día " + d, columnasCobros(),
+                filasCobros(caja.cobrosEntre(d, d.plusDays(1), 0)));
+    }
+
+    @GetMapping("/caja/corte.pdf")
+    public ResponseEntity<byte[]> cortePdf(@RequestParam(required = false) String dia)
+            throws SQLException, IOException {
+        LocalDate d = fecha(dia, Clinica.hoy());
+        return ReportExport.pdf("corte-" + d, "Corte del día " + d, columnasCobros(),
+                filasCobros(caja.cobrosEntre(d, d.plusDays(1), 0)));
+    }
+
+    @PostMapping("/caja/corte/confirmar")
+    public String confirmarCorte(@RequestParam String dia, @RequestParam String contrasena, Authentication a,
+            HttpServletRequest request, RedirectAttributes flash) throws SQLException {
+        LocalDate d;
+        try {
+            d = LocalDate.parse(dia);
+        } catch (DateTimeParseException e) {
+            flash.addFlashAttribute("error", "La fecha del corte no es válida.");
+            return "redirect:/caja/corte";
+        }
+        if (!d.equals(Clinica.hoy())) {
+            flash.addFlashAttribute("error", "Solo se puede confirmar y cerrar el corte del día actual.");
+            return "redirect:/caja/corte?dia=" + d;
+        }
+        if (caja.diaCerrado(d)) {
+            flash.addFlashAttribute("error", "Este corte ya fue confirmado y la caja está cerrada.");
+            return "redirect:/caja/corte?dia=" + d;
+        }
+        AuthDatabase.PasswordCheck verificacion = auth.verifyPassword(a.getName(), contrasena.toCharArray());
+        if (verificacion.result() != AuthDatabase.Result.SUCCESS) {
+            auth.audit("CORTE_CONFIRMACION_FALLIDA", a.getName(), request.getRemoteAddr(), "dia=" + d);
+            flash.addFlashAttribute("error", "La contraseña no es correcta. No se cerró la caja.");
+            return "redirect:/caja/corte?dia=" + d;
+        }
+        if (!caja.cerrarDia(d, LocalDateTime.now(Clinica.ZONA), a.getName())) {
+            flash.addFlashAttribute("error", "Otro usuario ya confirmó este corte.");
+            return "redirect:/caja/corte?dia=" + d;
+        }
+        auth.audit("CORTE_CONFIRMADO", a.getName(), request.getRemoteAddr(), "dia=" + d);
+        flash.addFlashAttribute("ok", "Corte confirmado. La caja quedó bloqueada para este día.");
+        return "redirect:/caja/corte?dia=" + d;
     }
 
     @GetMapping("/caja/comisiones")
@@ -215,6 +278,53 @@ public class CajaController {
         return csv("comisiones-" + d + "_a_" + h, caja.cobrosEntre(d, h.plusDays(1), medico));
     }
 
+    @GetMapping("/caja/comisiones.xlsx")
+    public ResponseEntity<byte[]> comisionesExcel(@RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta, @RequestParam(defaultValue = "0") long medico)
+            throws SQLException, IOException {
+        LocalDate[] rango = rango(desde, hasta);
+        return ReportExport.excel("comisiones-" + rango[0] + "_a_" + rango[1],
+                "Comisiones del " + rango[0] + " al " + rango[1], columnasCobros(),
+                filasCobros(caja.cobrosEntre(rango[0], rango[1].plusDays(1), medico)));
+    }
+
+    @GetMapping("/caja/comisiones.pdf")
+    public ResponseEntity<byte[]> comisionesPdf(@RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta, @RequestParam(defaultValue = "0") long medico)
+            throws SQLException, IOException {
+        LocalDate[] rango = rango(desde, hasta);
+        return ReportExport.pdf("comisiones-" + rango[0] + "_a_" + rango[1],
+                "Comisiones del " + rango[0] + " al " + rango[1], columnasCobros(),
+                filasCobros(caja.cobrosEntre(rango[0], rango[1].plusDays(1), medico)));
+    }
+
+    private static LocalDate[] rango(String desde, String hasta) {
+        LocalDate hoy = Clinica.hoy();
+        LocalDate d = fecha(desde, hoy.withDayOfMonth(1));
+        LocalDate h = fecha(hasta, hoy);
+        return new LocalDate[] {d, h.isBefore(d) ? d : h};
+    }
+
+    private static List<String> columnasCobros() {
+        return List.of("Fecha", "Hora", "Paciente", "Médico", "Servicios", "Total", "Efectivo", "Tarjeta",
+                "Comisión médico", "Parte clínica", "Cobró");
+    }
+
+    private static List<List<String>> filasCobros(List<Cobro> cobros) {
+        List<List<String>> filas = new ArrayList<>();
+        for (Cobro c : cobros) {
+            filas.add(List.of(c.fechaHora().toLocalDate().toString(),
+                    c.fechaHora().toLocalTime().withNano(0).toString(), c.pacienteNombre(), c.medicoNombre(),
+                    c.servicios(), pesos(c.totalCentavos()), pesos(c.efectivoCentavos()),
+                    pesos(c.tarjetaCentavos()), pesos(c.comisionCentavos()),
+                    pesos(c.totalCentavos() - c.comisionCentavos()), c.cobradoPor()));
+        }
+        Corte total = Corte.de(cobros);
+        filas.add(List.of("TOTAL", "", "", "", "", pesos(total.total()), pesos(total.efectivo()),
+                pesos(total.tarjeta()), pesos(total.comisiones()), pesos(total.clinica()), ""));
+        return filas;
+    }
+
     // ------------------------------------------------------------------ CSV (se abre directo en Excel)
 
     private static String celda(String texto) {
@@ -242,6 +352,10 @@ public class CajaController {
                     .append(pesos(c.totalCentavos() - c.comisionCentavos())).append(',')
                     .append(celda(c.cobradoPor())).append("\r\n");
         }
+        Corte total = Corte.de(cobros);
+        sb.append("TOTAL,,,,,").append(pesos(total.total())).append(',').append(pesos(total.efectivo())).append(',')
+                .append(pesos(total.tarjeta())).append(',').append(pesos(total.comisiones())).append(',')
+                .append(pesos(total.clinica())).append(",\r\n");
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nombre + ".csv\"")
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))

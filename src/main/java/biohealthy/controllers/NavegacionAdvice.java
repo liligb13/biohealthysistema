@@ -31,6 +31,11 @@ public class NavegacionAdvice {
         return logueado(a) && tiene(a, Permission.VER_EXPEDIENTE_CLINICO);
     }
 
+    @ModelAttribute("puedeRecetas")
+    boolean puedeRecetas(Authentication a) {
+        return logueado(a) && tiene(a, Permission.GESTIONAR_RECETAS);
+    }
+
     @ModelAttribute("puedeAuditoria")
     boolean puedeAuditoria(Authentication a) {
         return logueado(a) && tiene(a, Permission.VER_AUDITORIA);

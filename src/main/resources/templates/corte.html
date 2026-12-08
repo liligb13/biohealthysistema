@@ -8,7 +8,22 @@
 <p class="noprint"><a th:href="@{/caja}">Caja</a></p>
 <div class="fila" style="justify-content:space-between"><div><h1>Corte del día</h1><p class="sub" th:text="${dia}"></p></div>
 <div class="fila noprint"><a class="btn sec chico" th:href="@{/caja/corte(dia=${anterior})}">←</a><a class="btn sec chico" th:href="@{/caja/corte(dia=${siguiente})}">→</a>
-<a class="btn sec" th:href="@{/caja/corte.csv(dia=${dia})}">Excel</a><button class="btn" type="button" onclick="window.print()">Imprimir / PDF</button></div></div>
+<a class="btn sec" th:href="@{/caja/corte.xlsx(dia=${dia})}">Excel</a><a class="btn sec" th:href="@{/caja/corte.csv(dia=${dia})}">CSV</a>
+<a class="btn sec" th:href="@{/caja/corte.pdf(dia=${dia})}">Descargar PDF</a><button class="btn" type="button" onclick="window.print()">Imprimir</button></div></div>
+<div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
+<div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+<div class="tarjeta noprint" th:if="${esHoy and !cerrado}">
+    <h2>Confirmar y cerrar el corte</h2>
+    <p>Al confirmar, se bloquearán nuevos cobros de hoy. Esta acción no se puede deshacer desde esta pantalla.</p>
+    <form th:action="@{/caja/corte/confirmar}" method="post" class="fila" style="align-items:flex-end">
+        <input type="hidden" name="dia" th:value="${dia}">
+        <div><label for="contrasena">Confirma tu contraseña</label><input id="contrasena" type="password" name="contrasena" autocomplete="current-password" required></div>
+        <button class="btn" type="submit">Confirmar corte y bloquear caja</button>
+    </form>
+</div>
+<div class="aviso info" th:if="${cerrado}">
+    Corte confirmado por <b th:text="${cierre.usuario()}"></b> el <span th:text="${cierre.fechaHora()}"></span>. La caja está bloqueada para este día.
+</div>
 <div class="grid">
     <div class="tarjeta"><small>Efectivo en caja</small><br><b style="font-size:30px" th:text="${corte.efectivoTexto()}"></b></div>
     <div class="tarjeta"><small>Tarjeta</small><br><b style="font-size:30px" th:text="${corte.tarjetaTexto()}"></b></div>

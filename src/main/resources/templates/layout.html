@@ -42,6 +42,7 @@
                 <a th:if="${puedeAgenda}" th:classappend="${activo == 'agenda'} ? 'on'" th:href="@{/agenda}"><span class="ic i-agenda"></span>Agenda</a>
                 <a th:if="${puedeAgenda}" th:classappend="${activo == 'pacientes'} ? 'on'" th:href="@{/pacientes}"><span class="ic i-pacientes"></span>Pacientes</a>
                 <a th:if="${puedeClinico}" th:classappend="${activo == 'expedientes'} ? 'on'" th:href="@{/expedientes}"><span class="ic i-expedientes"></span>Expedientes</a>
+                <a th:if="${puedeRecetas}" th:classappend="${activo == 'expedientes'} ? 'on'" th:href="@{/expedientes/recetas}"><span class="ic i-expedientes"></span>Recetas</a>
             </th:block>
             <th:block th:if="${navModulo == 'pos'}">
                 <a th:classappend="${activo == 'caja'} ? 'on'" th:href="@{/caja}"><span class="ic i-pos"></span>Cobros del día</a>

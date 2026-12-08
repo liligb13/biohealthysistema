@@ -41,16 +41,6 @@ public class PanelController {
         return "seccion";
     }
 
-    @GetMapping("/almacen")
-    public String almacen(Model model) {
-        model.addAttribute("activo", "almacen");
-        model.addAttribute("title", "Almacén");
-        model.addAttribute("message", "Este módulo se está construyendo.");
-        model.addAttribute("items", java.util.List.of("Inventario por tratamiento",
-                "Descuento automático al registrar un tratamiento", "Entradas y salidas de material"));
-        return "seccion";
-    }
-
     @GetMapping("/recepcion")
     public String recepcion() {
         return "redirect:/agenda";

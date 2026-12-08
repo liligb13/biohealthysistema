@@ -7,7 +7,9 @@ import biohealthy.models.Paciente;
 import biohealthy.models.Servicio;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ClinicaDatabase;
+import biohealthy.services.ReportExport;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
@@ -19,6 +21,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -236,5 +241,73 @@ public class AgendaController {
         model.addAttribute("siguiente", lunes.plusWeeks(1));
         model.addAttribute("activo", "reporte-citas");
         return "agenda-reporte";
+    }
+
+    @GetMapping("/agenda/reporte.xlsx")
+    public ResponseEntity<byte[]> reporteExcel(@RequestParam(required = false) String semana)
+            throws SQLException, IOException {
+        LocalDate lunes = Clinica.lunesDe(fecha(semana, Clinica.hoy()));
+        return ReportExport.excel("citas-" + lunes, "Reporte semanal de citas del " + lunes,
+                columnasReporte(), filasReporte(lunes));
+    }
+
+    @GetMapping("/agenda/reporte.pdf")
+    public ResponseEntity<byte[]> reportePdf(@RequestParam(required = false) String semana)
+            throws SQLException, IOException {
+        LocalDate lunes = Clinica.lunesDe(fecha(semana, Clinica.hoy()));
+        return ReportExport.pdf("citas-" + lunes, "Reporte semanal de citas del " + lunes,
+                columnasReporte(), filasReporte(lunes));
+    }
+
+    @GetMapping("/agenda/reporte.csv")
+    public ResponseEntity<byte[]> reporteCsv(@RequestParam(required = false) String semana) throws SQLException {
+        LocalDate lunes = Clinica.lunesDe(fecha(semana, Clinica.hoy()));
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append(String.join(",", columnasReporte())).append("\r\n");
+        for (List<String> fila : filasReporte(lunes)) {
+            for (int i = 0; i < fila.size(); i++) {
+                if (i > 0) {
+                    csv.append(',');
+                }
+                csv.append(celdaCsv(fila.get(i)));
+            }
+            csv.append("\r\n");
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"citas-" + lunes + ".csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static List<String> columnasReporte() {
+        return List.of("Tipo", "Fecha", "Hora", "Paciente", "Médico", "Tratamiento", "Estado / resumen");
+    }
+
+    private List<List<String>> filasReporte(LocalDate lunes) throws SQLException {
+        LocalDate fin = lunes.plusDays(7);
+        List<Cita> citas = clinica.citasEntre(lunes, fin, 0);
+        List<List<String>> filas = new ArrayList<>();
+        for (Cita cita : citas) {
+            filas.add(List.of("Cita", cita.fecha().toString(), cita.hora().toString(), cita.pacienteNombre(),
+                    cita.medicoNombre(), cita.servicioNombre(), cita.estadoTexto()));
+        }
+        for (Medico medico : clinica.medicosActivos()) {
+            List<Cita> delMedico = citas.stream().filter(cita -> cita.medicoId() == medico.id()).toList();
+            long confirmadas = delMedico.stream().filter(Cita::confirmada).count();
+            filas.add(List.of("Resumen médico", "", "", "", medico.nombre(), "",
+                    delMedico.size() + " citas; " + confirmadas + " confirmadas; "
+                            + (delMedico.size() - confirmadas) + " por confirmar"));
+        }
+        filas.add(List.of("Resumen general", lunes.toString(), "", "", "", "",
+                citas.size() + " citas activas; " + clinica.canceladasEntre(lunes, fin) + " canceladas"));
+        return filas;
+    }
+
+    private static String celdaCsv(String value) {
+        String text = value == null ? "" : value;
+        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
+            text = "'" + text;
+        }
+        return "\"" + text.replace("\"", "\"\"") + "\"";
     }
 }

@@ -39,6 +39,10 @@ public class CajaDatabase {
                     + "cortesia INTEGER NOT NULL DEFAULT 0 CHECK(cortesia IN (0,1)),"
                     + "comision_centavos INTEGER NOT NULL CHECK(comision_centavos >= 0))");
             s.execute("CREATE INDEX IF NOT EXISTS ix_cobros_fecha ON cobros(fecha_hora)");
+            s.execute("CREATE TABLE IF NOT EXISTS cierres_caja ("
+                    + "dia TEXT PRIMARY KEY,"
+                    + "cerrado_en TEXT NOT NULL,"
+                    + "cerrado_por TEXT NOT NULL)");
         }
     }
 
@@ -56,6 +60,10 @@ public class CajaDatabase {
         try (Connection c = connect()) {
             c.setAutoCommit(false);
             try {
+                if (estaCerrado(c, cuando.toLocalDate())) {
+                    c.rollback();
+                    return -2;
+                }
                 long id;
                 try (PreparedStatement p = c.prepareStatement(
                         "INSERT INTO cobros(cita_id,paciente_id,medico_id,fecha_hora,total_centavos,efectivo_centavos,"
@@ -144,5 +152,48 @@ public class CajaDatabase {
             }
         }
         return ids;
+    }
+
+    public record Cierre(String dia, String fechaHora, String usuario) {
+    }
+
+    public boolean diaCerrado(LocalDate dia) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(
+                "SELECT 1 FROM cierres_caja WHERE dia=?")) {
+            p.setString(1, dia.toString());
+            try (ResultSet r = p.executeQuery()) {
+                return r.next();
+            }
+        }
+    }
+
+    public Cierre cierre(LocalDate dia) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(
+                "SELECT dia,cerrado_en,cerrado_por FROM cierres_caja WHERE dia=?")) {
+            p.setString(1, dia.toString());
+            try (ResultSet r = p.executeQuery()) {
+                return r.next() ? new Cierre(r.getString("dia"), r.getString("cerrado_en"),
+                        r.getString("cerrado_por")) : null;
+            }
+        }
+    }
+
+    public boolean cerrarDia(LocalDate dia, LocalDateTime cuando, String usuario) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(
+                "INSERT OR IGNORE INTO cierres_caja(dia,cerrado_en,cerrado_por) VALUES(?,?,?)")) {
+            p.setString(1, dia.toString());
+            p.setString(2, cuando.withNano(0).toString());
+            p.setString(3, usuario);
+            return p.executeUpdate() == 1;
+        }
+    }
+
+    private static boolean estaCerrado(Connection connection, LocalDate dia) throws SQLException {
+        try (PreparedStatement p = connection.prepareStatement("SELECT 1 FROM cierres_caja WHERE dia=?")) {
+            p.setString(1, dia.toString());
+            try (ResultSet r = p.executeQuery()) {
+                return r.next();
+            }
+        }
     }
 }

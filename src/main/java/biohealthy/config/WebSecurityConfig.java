@@ -32,6 +32,8 @@ public class WebSecurityConfig {
                         .permitAll()
                         .requestMatchers("/admin/auditoria").hasAuthority(Permission.VER_AUDITORIA.name())
                         .requestMatchers("/admin/**").hasAuthority(Permission.ADMINISTRAR_USUARIOS.name())
+                        .requestMatchers("/expedientes/recetas", "/expedientes/recetas/**")
+                        .hasAuthority(Permission.GESTIONAR_RECETAS.name())
                         .requestMatchers("/expedientes/**").hasAuthority(Permission.VER_EXPEDIENTE_CLINICO.name())
                         .requestMatchers("/enfermeria/**", "/almacen/**").hasAuthority(Permission.REGISTRAR_ENFERMERIA.name())
                         .requestMatchers("/caja/**", "/ajustes/**").hasAuthority(Permission.ADMINISTRAR_CLINICA.name())

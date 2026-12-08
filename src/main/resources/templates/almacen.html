@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Almacén')}"></head>
+<body>
+<div class="shell">
+<aside th:replace="~{layout :: menu(${activo})}"></aside>
+<main class="main">
+    <h1>Bitácora de stock</h1>
+    <p class="sub">Registra entradas, salidas y ajustes; cada movimiento conserva su usuario, fecha y saldo resultante.</p>
+    <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
+    <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+
+    <form class="tarjeta" th:action="@{/almacen/movimientos}" method="post">
+        <h2>Registrar movimiento</h2>
+        <div class="dos">
+            <div><label for="articulo">Artículo o material</label><input id="articulo" type="text" name="articulo" maxlength="120" required></div>
+            <div><label for="tipo">Movimiento</label>
+                <select id="tipo" name="tipo" required>
+                    <option value="ENTRADA">Entrada: sumar unidades</option>
+                    <option value="SALIDA">Salida: descontar unidades</option>
+                    <option value="AJUSTE">Ajuste: establecer existencia contada</option>
+                </select>
+            </div>
+        </div>
+        <div class="dos">
+            <div><label for="cantidad">Cantidad <small>(en ajustes, existencia final)</small></label><input id="cantidad" type="number" name="cantidad" min="0" max="1000000000" required></div>
+            <div><label for="referencia">Referencia o motivo</label><input id="referencia" type="text" name="referencia" maxlength="240" placeholder="Compra, consumo, conteo físico..."></div>
+        </div>
+        <button class="btn" type="submit">Guardar movimiento</button>
+    </form>
+
+    <div class="tarjeta" style="overflow-x:auto">
+        <h2>Existencias actuales</h2>
+        <div class="vacio" th:if="${#lists.isEmpty(articulos)}">Todavía no hay artículos en el inventario.</div>
+        <table class="t" th:unless="${#lists.isEmpty(articulos)}">
+            <tr><th>Artículo</th><th>Existencia</th></tr>
+            <tr th:each="a : ${articulos}"><td th:text="${a.nombre()}"></td><td th:text="${a.existencia()}"></td></tr>
+        </table>
+    </div>
+
+    <div class="fila" style="justify-content:space-between;align-items:flex-end">
+        <div><h2>Movimientos</h2><p class="sub">Filtra por fecha y exporta la bitácora.</p></div>
+        <div class="fila noprint">
+            <a class="btn sec" th:href="@{/almacen/bitacora.xlsx(desde=${desde},hasta=${hasta})}">Excel</a>
+            <a class="btn sec" th:href="@{/almacen/bitacora.csv(desde=${desde},hasta=${hasta})}">CSV</a>
+            <a class="btn sec" th:href="@{/almacen/bitacora.pdf(desde=${desde},hasta=${hasta})}">Descargar PDF</a>
+            <button class="btn" type="button" onclick="window.print()">Imprimir</button>
+        </div>
+    </div>
+    <form class="tarjeta noprint fila" th:action="@{/almacen}" method="get" style="align-items:flex-end">
+        <div><label for="desde">Desde</label><input id="desde" type="date" name="desde" th:value="${desde}"></div>
+        <div><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" th:value="${hasta}"></div>
+        <button class="btn" type="submit">Filtrar</button>
+    </form>
+    <div class="tarjeta" style="overflow-x:auto">
+        <div class="vacio" th:if="${#lists.isEmpty(movimientos)}">No hay movimientos en ese periodo.</div>
+        <table class="t" th:unless="${#lists.isEmpty(movimientos)}">
+            <tr><th>Fecha y hora</th><th>Artículo</th><th>Movimiento</th><th>Cantidad</th><th>Variación</th><th>Existencias</th><th>Referencia</th><th>Usuario</th></tr>
+            <tr th:each="m : ${movimientos}">
+                <td th:text="${m.fechaHora()}"></td><td th:text="${m.articulo()}"></td><td th:text="${m.tipo()}"></td>
+                <td th:text="${m.cantidad()}"></td><td th:text="${m.variacion()}"></td><td th:text="${m.existencia()}"></td>
+                <td th:text="${m.referencia()}"></td><td th:text="${m.usuario()}"></td>
+            </tr>
+        </table>
+    </div>
+</main>
+</div>
+</body>
+</html>

@@ -11,8 +11,10 @@
     <div><label>Desde</label><input type="date" name="desde" th:value="${desde}"></div><div><label>Hasta</label><input type="date" name="hasta" th:value="${hasta}"></div>
     <div><label>Medico</label><select name="medico"><option value="0">Todos</option><option th:each="m : ${medicos}" th:value="${m.id()}" th:text="${m.nombre()}" th:selected="${medicoSel == m.id()}"></option></select></div>
     <button class="btn" type="submit">Ver</button>
-    <a class="btn sec" th:href="@{/caja/comisiones.csv(desde=${desde},hasta=${hasta},medico=${medicoSel})}">Excel</a>
-    <button class="btn sec" type="button" onclick="window.print()">PDF</button>
+    <a class="btn sec" th:href="@{/caja/comisiones.xlsx(desde=${desde},hasta=${hasta},medico=${medicoSel})}">Excel</a>
+    <a class="btn sec" th:href="@{/caja/comisiones.csv(desde=${desde},hasta=${hasta},medico=${medicoSel})}">CSV</a>
+    <a class="btn sec" th:href="@{/caja/comisiones.pdf(desde=${desde},hasta=${hasta},medico=${medicoSel})}">Descargar PDF</a>
+    <button class="btn" type="button" onclick="window.print()">Imprimir</button>
 </form>
 <div class="grid"><div class="tarjeta"><small>Ingreso</small><br><b style="font-size:28px" th:text="${corte.totalTexto()}"></b></div>
 <div class="tarjeta"><small>Para medicos</small><br><b style="font-size:28px" th:text="${corte.comisionesTexto()}"></b></div>

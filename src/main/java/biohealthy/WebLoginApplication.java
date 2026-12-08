@@ -2,6 +2,8 @@ package biohealthy;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.CajaDatabase;
 import biohealthy.services.ClinicaDatabase;
+import biohealthy.services.StockDatabase;
+import biohealthy.services.RecetaDatabase;
 import java.awt.Desktop;
 import java.io.IOException;
 import java.net.URI;
@@ -47,6 +49,16 @@ public class WebLoginApplication {
     @Bean
     CajaDatabase cajaDatabase(ClinicaDatabase clinicaDatabase) throws SQLException {
         return new CajaDatabase(clinicaDatabase);
+    }
+
+    @Bean
+    StockDatabase stockDatabase(ClinicaDatabase clinicaDatabase) throws SQLException {
+        return new StockDatabase(clinicaDatabase);
+    }
+
+    @Bean
+    RecetaDatabase recetaDatabase(ClinicaDatabase clinicaDatabase) throws SQLException {
+        return new RecetaDatabase(clinicaDatabase);
     }
 
     @Bean

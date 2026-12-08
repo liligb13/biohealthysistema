@@ -15,6 +15,7 @@ class RolesTest {
     @Test
     void receptionNeverSeesClinicalData() {
         assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.GESTIONAR_CITAS));
+        assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.GESTIONAR_RECETAS));
         assertFalse(Roles.permissionsOf("RESPONSABLE").contains(Permission.VER_EXPEDIENTE_CLINICO));
     }
 
