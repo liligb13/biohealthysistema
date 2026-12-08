@@ -5,7 +5,7 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<p><a th:href="@{/pacientes}">← Todos los pacientes</a></p>
+<p><a th:href="@{/pacientes}">Todos los pacientes</a></p>
 <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
 <div class="fila" style="justify-content:space-between;margin-bottom:18px">
     <div class="fila"><span class="avatar" style="width:64px;height:64px;font-size:22px" th:text="${paciente.iniciales()}"></span>

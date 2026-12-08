@@ -20,7 +20,7 @@
 <div class="tarjeta"><h2>Por medico</h2><table class="t"><tr><th>Medico</th><th>Cobros</th><th>Ingreso</th><th>Comisión</th><th>Clínica</th></tr>
 <tr th:each="l : ${corte.porMedico()}"><td th:text="${l.medico()}"></td><td th:text="${l.cobros()}"></td><td th:text="${l.ingresoTexto()}"></td><td th:text="${l.comisionTexto()}"></td><td th:text="${l.clinicaTexto()}"></td></tr></table></div>
 <div class="tarjeta" style="overflow-x:auto"><h2>Detalle</h2><div class="vacio" th:if="${#lists.isEmpty(cobros)}">No hay cobros en esas fechas.</div>
-<table class="t" th:unless="${#lists.isEmpty(cobros)}"><tr><th>Fecha</th><th>Paciente</th><th>Servicios</th><th>Médico</th><th>Total</th><th>Comisión</th></tr>
+<table class="t" th:unless="${#lists.isEmpty(cobros)}"><tr><th>Fecha</th><th>Paciente</th><th>Servicios</th><th>Medico</th><th>Total</th><th>Comisión</th></tr>
 <tr th:each="c : ${cobros}"><td th:text="${c.fechaHora().toLocalDate()}"></td><td th:text="${c.pacienteNombre()}"></td><td th:text="${c.servicios()}"></td><td th:text="${c.medicoNombre()}"></td><td th:text="${c.total()}"></td><td th:text="${c.comision()}"></td></tr></table></div>
 </main>
 </div>
