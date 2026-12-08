@@ -13,8 +13,11 @@
 <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
 <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 <div class="tarjeta noprint" th:if="${esHoy and !cerrado}">
-    <h2>Confirmar y cerrar el corte</h2>
-    <p>Al confirmar, se bloquearán nuevos cobros de hoy. Esta acción no se puede deshacer desde esta pantalla.</p>
+    <div class="fila" style="align-items:center;gap:18px">
+        <img th:src="@{/candado-corte.png}" alt="Candado de seguridad" width="72" height="72" style="object-fit:contain;flex:none">
+        <div><h2>Confirmar y cerrar el corte</h2>
+        <p>Al confirmar, se bloquearán nuevos cobros de hoy. Esta acción no se puede deshacer desde esta pantalla.</p></div>
+    </div>
     <form th:action="@{/caja/corte/confirmar}" method="post" class="fila" style="align-items:flex-end">
         <input type="hidden" name="dia" th:value="${dia}">
         <div><label for="contrasena">Confirma tu contraseña</label><input id="contrasena" type="password" name="contrasena" autocomplete="current-password" required></div>
