@@ -1,4 +1,3 @@
-# Build with Maven and Java 25; copy the POM first to maximize dependency-layer caching.
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /workspace
 COPY pom.xml .
@@ -7,7 +6,6 @@ COPY src ./src
 RUN mvn -B -ntp package -DskipTests \
     && cp target/biohealthy-login-1.0.0.jar /workspace/app.jar
 
-# Run with a smaller JRE image and an unprivileged account.
 FROM eclipse-temurin:25-jre-alpine AS runtime
 WORKDIR /app
 RUN addgroup -S spring && adduser -S spring -G spring \
