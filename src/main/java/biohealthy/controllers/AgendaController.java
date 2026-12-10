@@ -78,6 +78,11 @@ public class AgendaController {
                 + lunes.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.of("es", "MX")));
         model.addAttribute("dias", dias);
         model.addAttribute("horas", Clinica.horas());
+        Map<LocalDate, List<LocalTime>> horasPorDia = new HashMap<>();
+        for (LocalDate dia : dias) {
+            horasPorDia.put(dia, Clinica.horas(dia));
+        }
+        model.addAttribute("horasPorDia", horasPorDia);
         model.addAttribute("mapa", mapa);
         model.addAttribute("lunes", lunes);
         model.addAttribute("anterior", lunes.minusWeeks(1));
@@ -126,7 +131,7 @@ public class AgendaController {
         model.addAttribute("paciente", paciente);
         model.addAttribute("medicos", medicos);
         model.addAttribute("servicios", clinica.serviciosActivos());
-        model.addAttribute("horas", Clinica.horas());
+        model.addAttribute("horas", Clinica.horas(fecha));
         model.addAttribute("fecha", fecha);
         model.addAttribute("hora", hora == null ? "" : hora);
         model.addAttribute("medicoSel", medico > 0 ? medico : (medicos.isEmpty() ? 0 : medicos.get(0).id()));
@@ -164,7 +169,7 @@ public class AgendaController {
         if (dia == null) {
             errores.add("Elige la fecha.");
         }
-        if (hh == null || !Clinica.horas().contains(hh)) {
+        if (hh == null || dia == null || !Clinica.horas(dia).contains(hh)) {
             errores.add("Elige una hora de la lista.");
         }
         if (dia != null && hh != null && LocalDateTime.of(dia, hh).isBefore(LocalDateTime.now(Clinica.ZONA).minusMinutes(30))) {

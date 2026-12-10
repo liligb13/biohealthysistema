@@ -5,7 +5,7 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<p><a th:href="@{/caja}">← Caja</a></p>
+<p><a th:href="@{/caja}">Caja</a></p>
 <h1>Cobrar</h1>
 <div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
 <form class="tarjeta" th:action="@{/caja/cobrar}" method="post" id="cobro">

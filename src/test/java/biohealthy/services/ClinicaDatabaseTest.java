@@ -33,8 +33,9 @@ class ClinicaDatabaseTest {
     @Test
     void siembraMedicosYServicios() throws Exception {
         assertEquals(2, db.medicosActivos().size());
-        assertEquals(6, db.serviciosActivos().size());
-        assertEquals("$2,200.00", db.serviciosActivos().get(3).precio());
+        assertEquals(5, db.serviciosActivos().size());
+        assertEquals("$2,200.00", db.serviciosActivos().get(2).precio());
+        assertTrue(db.serviciosActivos().stream().noneMatch(s -> s.nombre().equals("Ozono mayor (directo)")));
     }
 
     @Test

@@ -6,7 +6,7 @@
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
 <p class="noprint"><a th:href="@{/caja}">Caja</a></p>
-<h1>Comisiones y reporte</h1><p class="sub">Cuánto le corresponde a cada medico y cuanto a la clínica.</p>
+<h1>Comisiones y reporte</h1>
 <form class="tarjeta noprint fila" th:action="@{/caja/comisiones}" method="get" style="align-items:flex-end">
     <div><label>Desde</label><input type="date" name="desde" th:value="${desde}"></div><div><label>Hasta</label><input type="date" name="hasta" th:value="${hasta}"></div>
     <div><label>Medico</label><select name="medico"><option value="0">Todos</option><option th:each="m : ${medicos}" th:value="${m.id()}" th:text="${m.nombre()}" th:selected="${medicoSel == m.id()}"></option></select></div>

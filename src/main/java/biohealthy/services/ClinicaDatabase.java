@@ -111,10 +111,12 @@ public class ClinicaDatabase {
             if (vacia(c, "servicios")) {
                 insertarServicio(c, "Vacuna", 50000, "NINGUNA", 0);
                 insertarServicio(c, "Ozono menor", 100000, "PORCENTAJE", 4000);
-                insertarServicio(c, "Ozono mayor (directo)", 150000, "FIJA", 60000);
                 insertarServicio(c, "Ozono mayor", 220000, "FIJA", 60000);
                 insertarServicio(c, "Consulta", 100000, "NINGUNA", 0);
                 insertarServicio(c, "Consulta pediátrica", 50000, "NINGUNA", 0);
+            }
+            try (Statement s = c.createStatement()) {
+                s.execute("UPDATE servicios SET activo=0 WHERE nombre='Ozono mayor (directo)'");
             }
         }
     }

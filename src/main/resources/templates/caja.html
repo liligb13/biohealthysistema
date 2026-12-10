@@ -12,7 +12,7 @@
 <a class="btn sec" th:href="@{/caja/comisiones}">Comisiones</a></div></div>
 <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div><div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 <div class="aviso info" th:if="${esHoy and cerrado}">El corte de hoy ya fue confirmado; no se pueden registrar más cobros.</div>
-<div class="fila noprint" style="margin-bottom:12px"><a class="btn sec chico" th:href="@{/caja(dia=${dia.minusDays(1)})}">← Día anterior</a><a class="btn sec chico" th:href="@{/caja}">Hoy</a><a class="btn sec chico" th:href="@{/caja(dia=${dia.plusDays(1)})}">Día siguiente →</a></div>
+<div class="fila noprint" style="margin-bottom:12px"><a class="btn sec chico" th:href="@{/caja(dia=${dia.minusDays(1)})}">Día anterior</a><a class="btn sec chico" th:href="@{/caja}">Hoy</a><a class="btn sec chico" th:href="@{/caja(dia=${dia.plusDays(1)})}">Día siguiente</a></div>
 <div class="grid">
     <div class="tarjeta"><small>Cobrado</small><br><b style="font-size:28px" th:text="${corte.totalTexto()}"></b></div>
     <div class="tarjeta"><small>Efectivo</small><br><b style="font-size:28px" th:text="${corte.efectivoTexto()}"></b></div>
