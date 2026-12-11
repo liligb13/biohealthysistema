@@ -39,7 +39,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/expedientes/**").hasAuthority(Permission.VER_EXPEDIENTE_CLINICO.name())
                         .requestMatchers(HttpMethod.POST, "/enfermeria/**").hasAuthority(Permission.REGISTRAR_ENFERMERIA.name())
                         .requestMatchers("/enfermeria/**").hasAnyAuthority(Permission.REGISTRAR_ENFERMERIA.name(),
-                                Permission.VER_EXPEDIENTE_CLINICO.name())
+                                Permission.VER_ENFERMERIA.name())
                         .requestMatchers("/almacen/**").hasAuthority(Permission.GESTIONAR_INVENTARIO.name())
                         .requestMatchers("/caja/**", "/ajustes/**").hasAuthority(Permission.ADMINISTRAR_CLINICA.name())
                         .requestMatchers("/recepcion/**", "/agenda/**", "/pacientes/**").hasAuthority(Permission.GESTIONAR_CITAS.name())

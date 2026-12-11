@@ -16,6 +16,8 @@ class RolesTest {
     void receptionNeverSeesClinicalData() {
         assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.GESTIONAR_CITAS));
         assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.GESTIONAR_RECETAS));
+        assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.VER_ENFERMERIA));
+        assertFalse(Roles.permissionsOf("RESPONSABLE").contains(Permission.REGISTRAR_ENFERMERIA));
         assertFalse(Roles.permissionsOf("RESPONSABLE").contains(Permission.VER_EXPEDIENTE_CLINICO));
     }
 
@@ -39,6 +41,7 @@ class RolesTest {
     @Test
     void doctorReadsClinicalDataButNotAudit() {
         assertTrue(Roles.permissionsOf("MEDICO").contains(Permission.VER_EXPEDIENTE_CLINICO));
+        assertFalse(Roles.permissionsOf("MEDICO").contains(Permission.VER_ENFERMERIA));
         assertFalse(Roles.permissionsOf("MEDICO").contains(Permission.VER_AUDITORIA));
     }
 

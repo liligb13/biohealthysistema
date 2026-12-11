@@ -6,7 +6,7 @@
 <header th:replace="~{layout :: menu(${activo})}"></header>
 <main class="main">
     <h1>Enfermería</h1>
-    <p class="sub">Captura las bitácoras clínicas y consulta los registros del paciente.</p>
+    <p class="sub" th:text="${puedeRegistrar} ? 'Captura las bitácoras clínicas y consulta los registros del paciente.' : 'Consulta los registros de enfermería del paciente.'"></p>
     <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
     <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 
@@ -25,10 +25,15 @@
         <button class="btn" type="submit">Ver registros</button>
     </form>
 
-    <form class="tarjeta" th:if="${puedeRegistrar and pacienteSel > 0}" th:action="@{/enfermeria}" method="post">
+    <form class="tarjeta" th:if="${puedeRegistrar}" th:action="@{/enfermeria}" method="post">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-        <input type="hidden" name="paciente" th:value="${pacienteSel}">
         <h2>Nuevo registro</h2>
+        <label for="pacienteRegistro">Paciente</label>
+        <select id="pacienteRegistro" name="paciente" required>
+            <option value="">Selecciona un paciente</option>
+            <option th:each="p : ${pacientes}" th:value="${p.id()}" th:selected="${pacienteSel == p.id()}"
+                    th:text="|${p.expediente()} · ${p.nombre()}|"></option>
+        </select>
         <label>Formato</label>
         <div class="opciones">
             <label class="opcion"><input type="radio" name="tipo" value="SIGNOS_VITALES" checked>
