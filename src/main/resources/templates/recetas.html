@@ -5,7 +5,7 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-    <h1>Recetas médicas</h1>
+    <h1>Recetas medicas</h1>
     <div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
     <form class="tarjeta" th:action="@{/expedientes/recetas}" method="post">
         <h2>Datos de la receta</h2>

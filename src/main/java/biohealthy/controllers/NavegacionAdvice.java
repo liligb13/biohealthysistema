@@ -69,7 +69,7 @@ public class NavegacionAdvice {
 
     @ModelAttribute("puedeAlmacen")
     boolean puedeAlmacen(Authentication a) {
-        return logueado(a) && tiene(a, Permission.REGISTRAR_ENFERMERIA);
+        return logueado(a) && tiene(a, Permission.GESTIONAR_INVENTARIO);
     }
 
     @ModelAttribute("navRol")

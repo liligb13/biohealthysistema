@@ -32,6 +32,17 @@
     <div class="tarjeta"><small>Tarjeta</small><br><b style="font-size:30px" th:text="${corte.tarjetaTexto()}"></b></div>
     <div class="tarjeta"><small>Total del día</small><br><b style="font-size:30px" th:text="${corte.totalTexto()}"></b><br><small th:text="|${corte.cobros()} cobros · ${corte.cortesias()} cortesías · IVA incluido ${corte.ivaTexto()}|"></small></div>
 </div>
+<div class="tarjeta">
+    <h2>Desglose por forma de pago</h2>
+    <table class="t">
+        <tr><th>Forma de pago</th><th>Cobros</th><th>Importe</th></tr>
+        <tr><td>Efectivo</td><td th:text="${corte.cobrosEfectivo()}"></td><td th:text="${corte.efectivoSimpleTexto()}"></td></tr>
+        <tr><td>Tarjeta</td><td th:text="${corte.cobrosTarjeta()}"></td><td th:text="${corte.tarjetaSimpleTexto()}"></td></tr>
+        <tr><td>Combinado</td><td th:text="${corte.cobrosCombinados()}"></td>
+            <td th:text="|${corte.efectivoCombinadoTexto()} efectivo + ${corte.tarjetaCombinadaTexto()} tarjeta|"></td></tr>
+        <tr><td><b>Total</b></td><td><b th:text="${corte.cobros()}"></b></td><td><b th:text="${corte.totalTexto()}"></b></td></tr>
+    </table>
+</div>
 <div class="tarjeta"><h2>Por medico</h2>
 <table class="t"><tr><th>Medico</th><th>Cobros</th><th>Ingreso</th><th>Comisión del medico</th><th>Parte de la clínica</th></tr>
 <tr th:each="l : ${corte.porMedico()}"><td><i class="punto" th:style="|background:${l.color()}|"></i><span th:text="${l.medico()}"></span></td><td th:text="${l.cobros()}"></td><td th:text="${l.ingresoTexto()}"></td><td th:text="${l.comisionTexto()}"></td><td th:text="${l.clinicaTexto()}"></td></tr>

@@ -5,8 +5,7 @@
 <div class="shell">
 <header th:replace="~{layout :: menu(${activo})}"></header>
 <main class="main">
-    <h1>Hoja de enfermería BH-F06</h1>
-    <p class="sub">Registra signos vitales, tratamientos y observaciones para el paciente seleccionado.</p>
+    <h1>Hoja de enfermería</h1>
     <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
     <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 

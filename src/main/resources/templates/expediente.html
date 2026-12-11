@@ -16,7 +16,7 @@
     </div>
 
     <div class="tarjeta">
-        <h2>Ficha general BH-F04</h2>
+        <h2>Ficha general</h2>
         <div class="dato"><span>Teléfono</span><span th:text="${paciente.telefono()}"></span></div>
         <div class="dato"><span>Correo</span><span th:text="${paciente.correo().isEmpty()} ? '—' : ${paciente.correo()}"></span></div>
         <div class="dato"><span>Dirección</span><span th:text="${paciente.direccion().isEmpty()} ? '—' : ${paciente.direccion()}"></span></div>
@@ -25,10 +25,10 @@
     </div>
 
     <div class="tarjeta">
-        <h2>Historia de atención BH-F05</h2>
+        <h2>Historia de atención</h2>
         <div class="vacio" th:if="${#lists.isEmpty(citas)}">No hay citas registradas.</div>
         <table class="t" th:unless="${#lists.isEmpty(citas)}">
-            <tr><th>Fecha</th><th>Servicio</th><th>Médico</th><th>Estado</th></tr>
+            <tr><th>Fecha</th><th>Servicio</th><th>Medico</th><th>Estado</th></tr>
             <tr th:each="c : ${citas}">
                 <td th:text="|${c.fechaTexto()} ${c.hora()}|"></td>
                 <td th:text="${c.servicioNombre()}"></td><td th:text="${c.medicoNombre()}"></td>
@@ -39,7 +39,7 @@
     </div>
 
     <div class="tarjeta" style="overflow-x:auto">
-        <h2>Hojas de enfermería BH-F06</h2>
+        <h2>Hojas de enfermería</h2>
         <div class="vacio" th:if="${#lists.isEmpty(hojas)}">No hay registros de enfermería.</div>
         <table class="t" th:unless="${#lists.isEmpty(hojas)}">
             <tr><th>Fecha</th><th>Signos vitales</th><th>Tratamiento</th><th>Observaciones</th><th>Registró</th></tr>

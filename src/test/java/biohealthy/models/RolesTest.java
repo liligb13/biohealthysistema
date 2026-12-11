@@ -23,6 +23,7 @@ class RolesTest {
     void responsableRunsTheClinicButDoesNotSeeAudit() {
         var p = Roles.permissionsOf("RESPONSABLE");
         assertTrue(p.contains(Permission.ADMINISTRAR_CLINICA) && p.contains(Permission.ADMINISTRAR_USUARIOS));
+        assertTrue(p.contains(Permission.GESTIONAR_INVENTARIO));
         assertFalse(p.contains(Permission.VER_AUDITORIA));
     }
 
@@ -30,6 +31,7 @@ class RolesTest {
     void nurseRegistersNursingButCannotManageAppointments() {
         var p = Roles.permissionsOf("ENFERMERA");
         assertTrue(p.contains(Permission.REGISTRAR_ENFERMERIA));
+        assertTrue(p.contains(Permission.GESTIONAR_INVENTARIO));
         assertFalse(p.contains(Permission.GESTIONAR_CITAS));
         assertFalse(p.contains(Permission.VER_AUDITORIA));
     }

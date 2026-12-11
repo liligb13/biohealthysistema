@@ -6,7 +6,7 @@
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main receta-main">
     <div class="fila noprint" style="justify-content:space-between;margin-bottom:20px">
-        <a th:href="@{/expedientes/recetas}">Recetas médicas</a>
+        <a th:href="@{/expedientes/recetas}">Recetas medicas</a>
         <button class="btn" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
     </div>
     <div class="aviso bien noprint" th:if="${ok}" th:text="${ok}"></div>
@@ -19,7 +19,7 @@
             <div class="receta-doctor">
                 <h1 th:text="${receta.medicoNombre()}"></h1>
                 <p th:if="${!receta.especialidad().isBlank()}" th:text="${receta.especialidad()}"></p>
-                <p>Médico cirujano · Cédula profesional <span th:text="${receta.cedula()}"></span></p>
+                <p>Medico cirujano · Cédula profesional <span th:text="${receta.cedula()}"></span></p>
                 <p th:if="${!receta.cedulaEstatal().isBlank()}" th:text="|Cédula estatal / registro: ${receta.cedulaEstatal()}|"></p>
             </div>
         </header>

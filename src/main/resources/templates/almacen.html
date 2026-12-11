@@ -5,19 +5,18 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-    <h1>Bitacora de stock</h1>
-    <p class="sub">Registra entradas, salidas y ajustes; cada movimiento conserva su usuario, fecha y saldo resultante.</p>
+    <h1>Inventario</h1>
     <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
     <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 
     <form class="tarjeta" th:action="@{/almacen/movimientos}" method="post">
-        <h2>Registrar movimiento</h2>
+        <h2>Registrar movimiento de inventario</h2>
         <div class="dos">
             <div><label for="articulo">Artículo o material</label><input id="articulo" type="text" name="articulo" maxlength="120" required></div>
             <div><label for="tipo">Movimiento</label>
                 <select id="tipo" name="tipo" required>
                     <option value="ENTRADA">Entrada: sumar unidades</option>
-                    <option value="SALIDA">Salida: descontar unidades</option>
+                    <option value="SALIDA">Descuento por uso: restar unidades</option>
                     <option value="AJUSTE">Ajuste: establecer existencia contada</option>
                 </select>
             </div>

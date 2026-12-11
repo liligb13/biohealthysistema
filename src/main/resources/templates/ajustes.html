@@ -6,7 +6,6 @@
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
 <h1>Precios, comisiones y medicos</h1>
-<p class="sub">Cambia aqui lo que antes habría que programar. Los cobros ya hechos no se alteran.</p>
 <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div><div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 <div class="tarjeta"><h2>Servicios y tratamientos</h2>
 <p class="sub">Comisión del medico: <b>Fija</b> (ej. $600 por tratamiento) o <b>Porcentaje</b> (ej. 40% de lo cobrado).Los precios incluyen IVA.</p>

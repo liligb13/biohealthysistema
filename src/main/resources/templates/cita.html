@@ -5,14 +5,14 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<p><a th:href="@{/agenda(semana=${cita.fecha()})}">← Agenda</a></p>
+<p><a th:href="@{/agenda(semana=${cita.fecha()})}">Agenda</a></p>
 <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
 <h1 th:text="|${cita.fechaTexto()} · ${cita.hora()}|"></h1>
 <p><span class="etq" th:classappend="${cita.cancelada()} ? 'mal' : (${cita.confirmada()} ? 'ok' : 'pend')" th:text="${cita.estadoTexto()}"></span></p>
 <div class="tarjeta">
     <div class="dato"><span>Paciente</span><span><a th:href="@{/pacientes/{id}(id=${cita.pacienteId()})}" th:text="${cita.pacienteNombre()}"></a></span></div>
     <div class="dato"><span>Teléfono</span><span><a th:href="|tel:${cita.pacienteTelefono()}|" th:text="${cita.pacienteTelefono()}"></a></span></div>
-    <div class="dato"><span>Médico</span><span><i class="punto" th:style="|background:${cita.medicoColor()}|"></i><span th:text="${cita.medicoNombre()}"></span></span></div>
+    <div class="dato"><span>Medico</span><span><i class="punto" th:style="|background:${cita.medicoColor()}|"></i><span th:text="${cita.medicoNombre()}"></span></span></div>
     <div class="dato"><span>Tratamiento</span><span th:text="${cita.servicioNombre()}"></span></div>
     <div class="dato"><span>Nota</span><span th:text="${cita.notas().isEmpty()} ? '—' : ${cita.notas()}"></span></div>
 </div>

@@ -5,7 +5,7 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<p><a th:href="@{/caja}">← Caja</a></p>
+<p><a th:href="@{/caja}">Caja</a></p>
 <h1>Cobrar</h1><p class="sub">¿A qué paciente?</p>
 <form class="buscador" th:action="@{/caja/cobrar}" method="get">
     <input type="search" name="q" th:value="${q}" placeholder=" Nombre, teléfono o número de expediente" autofocus autocomplete="off"><button class="btn" type="submit">Buscar</button></form>

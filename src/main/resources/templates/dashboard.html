@@ -29,7 +29,7 @@
         <a class="modulo verde" th:if="${puedeEnfermeria}" th:href="@{/enfermeria}">
             <div class="cab"><span class="ico"><span class="ic i-enfermeria"></span></span><span class="num">02</span></div>
             <h3>Enfermeria</h3>
-            <p>Hoja de enfermería BH-F06 con signos vitales y tratamientos.</p>
+            <p>Hoja de enfermería con signos vitales y tratamientos.</p>
             <div class="pie"><span>Hoja clínica</span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo" th:if="${puedeClinica}" th:href="@{/caja}">
@@ -47,7 +47,7 @@
         <a class="modulo" th:if="${puedeClinica}" th:href="@{/caja/corte}">
             <div class="cab"><span class="ico"><span class="ic i-reportes"></span></span><span class="num">05</span></div>
             <h3>Reportes</h3>
-            <p>Cortes y comisiones con exportación a Excel, CSV y PDF.</p>
+            <p>Cortes y comisiones.</p>
             <div class="pie"><span>Reportes</span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo" th:if="${!puedeMedico and !puedeEnfermeria and !puedeClinica and puedeUsuarios}" th:href="@{/admin/usuarios}">

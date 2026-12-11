@@ -5,7 +5,7 @@
 <div class="shell">
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
-<p><a th:href="@{/agenda/nueva}">← Elegir otro paciente</a></p>
+<p><a th:href="@{/agenda/nueva}">Elegir otro paciente</a></p>
 <h1>Nueva cita</h1>
 <p class="sub"><b>Paso 2 de 2:</b>medico, tratamiento y hora.</p>
 <div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>

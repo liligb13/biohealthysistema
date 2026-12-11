@@ -79,6 +79,13 @@ class CobrosTest {
         assertEquals(290000, corte.tarjeta());
         assertEquals(100000, corte.comisiones());
         assertEquals(220000, corte.clinica());
+        assertEquals(0, corte.cobrosEfectivo());
+        assertEquals(1, corte.cobrosTarjeta());
+        assertEquals(1, corte.cobrosCombinados());
+        assertEquals(0, corte.efectivoSimple());
+        assertEquals(220000, corte.tarjetaSimple());
+        assertEquals(30000, corte.efectivoCombinado());
+        assertEquals(70000, corte.tarjetaCombinada());
         assertTrue(caja.citasCobradas().contains(cita));
     }
 }

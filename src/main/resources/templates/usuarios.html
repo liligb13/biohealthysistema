@@ -6,7 +6,6 @@
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
 <h1>Cuentas del personal</h1>
-<p class="sub">Crea cuentas, desactiva a quien ya no trabaja aquí o reinicia el autenticador si cambió de celular.</p>
 <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div><div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 <form class="tarjeta" th:action="@{/admin/usuarios}" method="post" autocomplete="off">
     <h2>Cuenta nueva</h2>
