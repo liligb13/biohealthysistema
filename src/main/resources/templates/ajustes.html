@@ -28,7 +28,6 @@
     <button class="btn" type="submit">Agregar</button>
 </form></div>
 <div class="tarjeta"><h2>Insumos por tratamiento</h2>
-<p class="sub">Define los materiales y cantidades estándar que enfermería verá al preparar cada tratamiento.</p>
 <div th:each="config : ${configuracionesInsumos}" class="tarjeta" style="margin-bottom:16px">
     <h3 th:text="${config.servicio().nombre()}"></h3>
     <form th:action="@{/ajustes/servicios/{id}/insumos(id=${config.servicio().id()})}" method="post">

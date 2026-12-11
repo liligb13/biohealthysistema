@@ -6,7 +6,6 @@
 <header th:replace="~{layout :: menu(${activo})}"></header>
 <main class="main">
     <h1>Enfermería</h1>
-    <p class="sub">Trabaja únicamente con los pacientes enviados por el médico.</p>
     <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
     <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 
@@ -117,7 +116,7 @@
         </fieldset>
 
         <fieldset class="formato" th:if="${tipo == 'HOJA_ENFERMERIA'}">
-            <legend>Hoja de enfermería BH-F12</legend>
+            <legend>Hoja de enfermería</legend>
             <div class="grid">
                 <div><label>Sexo</label><select name="sexo"><option value="">Selecciona</option><option>Femenino</option><option>Masculino</option></select></div>
                 <div><label>Fecha de nacimiento</label><input name="fechaNacimiento" type="date"></div>

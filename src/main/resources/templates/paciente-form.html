@@ -7,7 +7,6 @@
 <main class="main">
 <p><a th:href="${paciente != null} ? @{/pacientes/{id}(id=${paciente.id()})} : @{/pacientes}">Volver</a></p>
 <h1 th:text="${paciente == null} ? ' Paciente nuevo' : ' Editar paciente'"></h1>
-<p class="sub">Solo el nombre y el teléfono son obligatorios. El número de expediente se asigna solo.</p>
 <div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
 <form class="tarjeta" th:action="${paciente == null} ? @{/pacientes} : @{/pacientes/{id}(id=${paciente.id()})}" method="post" autocomplete="off">
     <input type="hidden" name="siguiente" th:value="${siguiente}">
