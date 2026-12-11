@@ -11,7 +11,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,6 +25,35 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class EnfermeriaController {
+    private static final Set<String> TIPOS = Set.of(
+            "SIGNOS_VITALES", "OZONO_MENOR", "OZONO_MAYOR", "HOJA_ENFERMERIA");
+    private static final Set<String> NUMERICOS = Set.of(
+            "peso", "temperatura", "frecuenciaCardiaca", "frecuenciaRespiratoria", "saturacionOxigeno",
+            "glucosa", "talla", "edad", "temperaturaInicial", "frecuenciaCardiacaInicial",
+            "frecuenciaRespiratoriaInicial", "temperaturaFinal", "frecuenciaCardiacaFinal",
+            "frecuenciaRespiratoriaFinal", "solucionHartmann", "equipo", "mariposa21g", "mariposa19g",
+            "mariposa24g", "mariposa22g", "cateter21g", "cateter19g", "cateter24g", "cateter22g",
+            "jeringa5ml", "jeringa20ml", "jeringa50ml", "aguja20g", "mlMVI", "minerales",
+            "ampBicarbonato", "mlBicarbonato", "czNv", "lineaTransferencia", "filtro", "equipoVidrio");
+    private static final Set<String> CAMPOS_COMUNES = Set.of(
+            "doctor", "dxTx", "observaciones", "tratamiento", "peso", "temperatura", "frecuenciaCardiaca",
+            "frecuenciaRespiratoria", "saturacionOxigeno", "glucosa", "presionArterial");
+    private static final Set<String> CAMPOS_OZONO = Set.of(
+            "solucionHartmann", "equipo", "mariposa21g", "mariposa19g", "mariposa24g", "mariposa22g",
+            "cateter21g", "cateter19g", "cateter24g", "cateter22g", "jeringa5ml", "jeringa20ml",
+            "jeringa50ml", "aguja20g", "mlMVI", "minerales", "ampBicarbonato", "mlBicarbonato", "czNv",
+            "otro", "horaAplicacion", "horaRetiro", "aplica", "lineaTransferencia", "filtro", "equipoVidrio");
+    private static final Set<String> CAMPOS_HOJA = Set.of(
+            "sexo", "fechaNacimiento", "edad", "talla", "horaInicial", "temperaturaInicial",
+            "presionArterialInicial", "frecuenciaCardiacaInicial", "frecuenciaRespiratoriaInicial",
+            "horaFinal", "temperaturaFinal", "presionArterialFinal", "frecuenciaCardiacaFinal",
+            "frecuenciaRespiratoriaFinal", "habitusExterior", "medicamento1", "medicamento1Fecha",
+            "medicamento1Hora", "medicamento1Dosis", "medicamento1Via", "medicamento1Aplica",
+            "medicamento2", "medicamento2Fecha", "medicamento2Hora", "medicamento2Dosis",
+            "medicamento2Via", "medicamento2Aplica", "medicamento3", "medicamento3Fecha",
+            "medicamento3Hora", "medicamento3Dosis", "medicamento3Via", "medicamento3Aplica",
+            "procedimientos", "profesional", "firma");
+
     private final ClinicaDatabase clinica;
     private final EnfermeriaDatabase enfermeria;
     private final AuthDatabase auth;
@@ -42,6 +74,7 @@ public class EnfermeriaController {
         model.addAttribute("q", q);
         model.addAttribute("fecha", LocalDate.now(biohealthy.models.Clinica.ZONA));
         model.addAttribute("hora", LocalTime.now(biohealthy.models.Clinica.ZONA).withSecond(0).withNano(0));
+        model.addAttribute("tipo", "SIGNOS_VITALES");
         model.addAttribute("puedeRegistrar", authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals(biohealthy.models.Permission.REGISTRAR_ENFERMERIA.name())));
         model.addAttribute("activo", "enfermeria");
@@ -49,53 +82,131 @@ public class EnfermeriaController {
     }
 
     @PostMapping("/enfermeria")
-    public String registrar(@RequestParam long paciente, @RequestParam String fecha, @RequestParam String hora,
-            @RequestParam(defaultValue = "") String peso, @RequestParam(defaultValue = "") String temperatura,
-            @RequestParam(defaultValue = "") String frecuenciaCardiaca,
-            @RequestParam(defaultValue = "") String saturacionOxigeno,
-            @RequestParam(defaultValue = "") String glucosa,
-            @RequestParam(defaultValue = "") String presionArterial,
-            @RequestParam(defaultValue = "") String tratamiento,
-            @RequestParam(defaultValue = "") String observaciones,
+    public String registrar(@RequestParam Map<String, String> parametros,
             Authentication authentication, HttpServletRequest request, RedirectAttributes flash) throws SQLException {
         List<String> errores = new ArrayList<>();
+        long paciente = parseLong(parametros.get("paciente"), errores);
+        String tipo = parametros.getOrDefault("tipo", "");
+        String fecha = parametros.getOrDefault("fecha", "");
+        String hora = parametros.getOrDefault("hora", "");
         Paciente seleccionado = clinica.buscarPaciente(paciente).orElse(null);
         if (seleccionado == null) {
             errores.add("Selecciona un paciente válido.");
         }
+        if (!TIPOS.contains(tipo)) {
+            errores.add("Selecciona un formato de enfermería válido.");
+        }
         LocalDate dia = parseDate(fecha, errores);
         LocalTime horaRegistro = parseTime(hora, errores);
-        Double pesoValor = parseDouble(peso, "Peso", errores);
-        Double temperaturaValor = parseDouble(temperatura, "Temperatura", errores);
-        Integer frecuencia = parseInteger(frecuenciaCardiaca, "Frecuencia cardiaca", errores);
-        Integer saturacion = parseInteger(saturacionOxigeno, "Saturación de oxígeno", errores);
-        Double glucosaValor = parseDouble(glucosa, "Glucosa", errores);
-        if (pesoValor != null && (pesoValor < 0 || pesoValor > 500)) {
-            errores.add("El peso debe estar entre 0 y 500 kg.");
-        }
-        if (temperaturaValor != null && (temperaturaValor < 20 || temperaturaValor > 45)) {
-            errores.add("La temperatura debe estar entre 20 y 45 °C.");
-        }
-        if (frecuencia != null && (frecuencia < 0 || frecuencia > 300)) {
-            errores.add("La frecuencia cardiaca debe estar entre 0 y 300.");
-        }
-        if (saturacion != null && (saturacion < 0 || saturacion > 100)) {
-            errores.add("La saturación debe estar entre 0 y 100.");
-        }
-        if (glucosaValor != null && (glucosaValor < 0 || glucosaValor > 1000)) {
-            errores.add("La glucosa debe estar entre 0 y 1000 mg/dL.");
-        }
+        Map<String, String> datos = datosFormato(tipo, parametros, errores);
+        validarRangos(datos, errores);
         if (!errores.isEmpty()) {
             flash.addFlashAttribute("error", String.join(" ", errores));
             return "redirect:/enfermeria?paciente=" + paciente;
         }
-        long id = enfermeria.registrar(paciente, LocalDateTime.of(dia, horaRegistro), pesoValor, temperaturaValor,
-                frecuencia, saturacion, glucosaValor, presionArterial, tratamiento, observaciones,
+        datos.put("tratamiento", tratamientoPara(tipo, datos));
+        long id = enfermeria.registrar(paciente, LocalDateTime.of(dia, horaRegistro), tipo, datos,
                 authentication.getName());
         auth.audit("HOJA_ENFERMERIA_CREADA", authentication.getName(), request.getRemoteAddr(),
                 "hoja " + id + " paciente=" + paciente);
-        flash.addFlashAttribute("ok", "Hoja de enfermería BH-F06 registrada.");
+        flash.addFlashAttribute("ok", "Registro de enfermería guardado.");
         return "redirect:/enfermeria?paciente=" + paciente;
+    }
+
+    private static Map<String, String> datosFormato(String tipo, Map<String, String> parametros,
+            List<String> errores) {
+        Set<String> permitidos = switch (tipo) {
+            case "SIGNOS_VITALES" -> CAMPOS_COMUNES;
+            case "OZONO_MENOR" -> union(CAMPOS_COMUNES, CAMPOS_OZONO);
+            case "OZONO_MAYOR" -> union(CAMPOS_COMUNES, CAMPOS_OZONO);
+            case "HOJA_ENFERMERIA" -> union(CAMPOS_COMUNES, CAMPOS_HOJA);
+            default -> Set.of();
+        };
+        Map<String, String> datos = new LinkedHashMap<>();
+        permitidos.forEach(nombre -> {
+            String valor = parametros.getOrDefault(nombre, "").trim();
+            int limite = nombre.equals("observaciones") || nombre.equals("procedimientos")
+                    || nombre.equals("habitusExterior") ? 2000 : 500;
+            if (valor.length() > limite) {
+                errores.add("El campo " + nombre + " es demasiado largo.");
+                valor = valor.substring(0, limite);
+            }
+            if (NUMERICOS.contains(nombre) && !valor.isBlank()) {
+                try {
+                    Double.parseDouble(valor.replace(',', '.'));
+                } catch (NumberFormatException exception) {
+                    errores.add("El campo " + nombre + " debe ser numérico.");
+                }
+            }
+            datos.put(nombre, valor);
+        });
+        return datos;
+    }
+
+    private static Set<String> union(Set<String> primero, Set<String> segundo) {
+        Set<String> resultado = new java.util.HashSet<>(primero);
+        resultado.addAll(segundo);
+        return resultado;
+    }
+
+    private static void validarRangos(Map<String, String> datos, List<String> errores) {
+        validarRango(datos, "peso", 0, 500, "El peso debe estar entre 0 y 500 kg.", errores);
+        validarRango(datos, "temperatura", 20, 45, "La temperatura debe estar entre 20 y 45 °C.", errores);
+        validarRango(datos, "temperaturaInicial", 20, 45,
+                "La temperatura inicial debe estar entre 20 y 45 °C.", errores);
+        validarRango(datos, "temperaturaFinal", 20, 45,
+                "La temperatura final debe estar entre 20 y 45 °C.", errores);
+        validarRango(datos, "frecuenciaCardiaca", 0, 300,
+                "La frecuencia cardiaca debe estar entre 0 y 300.", errores);
+        validarRango(datos, "frecuenciaCardiacaInicial", 0, 300,
+                "La frecuencia cardiaca inicial debe estar entre 0 y 300.", errores);
+        validarRango(datos, "frecuenciaCardiacaFinal", 0, 300,
+                "La frecuencia cardiaca final debe estar entre 0 y 300.", errores);
+        validarRango(datos, "frecuenciaRespiratoria", 0, 100,
+                "La frecuencia respiratoria debe estar entre 0 y 100.", errores);
+        validarRango(datos, "frecuenciaRespiratoriaInicial", 0, 100,
+                "La frecuencia respiratoria inicial debe estar entre 0 y 100.", errores);
+        validarRango(datos, "frecuenciaRespiratoriaFinal", 0, 100,
+                "La frecuencia respiratoria final debe estar entre 0 y 100.", errores);
+        validarRango(datos, "saturacionOxigeno", 0, 100,
+                "La saturación debe estar entre 0 y 100.", errores);
+        validarRango(datos, "glucosa", 0, 1000, "La glucosa debe estar entre 0 y 1000 mg/dL.", errores);
+        validarRango(datos, "talla", 0, 3, "La talla debe estar entre 0 y 3 m.", errores);
+    }
+
+    private static void validarRango(Map<String, String> datos, String nombre, double minimo, double maximo,
+            String mensaje, List<String> errores) {
+        String valor = datos.getOrDefault(nombre, "");
+        if (valor.isBlank()) {
+            return;
+        }
+        try {
+            double numero = Double.parseDouble(valor.replace(',', '.'));
+            if (numero < minimo || numero > maximo) {
+                errores.add(mensaje);
+            }
+        } catch (NumberFormatException ignored) {
+            // El error numérico ya fue agregado en datosFormato.
+        }
+    }
+
+    private static String tratamientoPara(String tipo, Map<String, String> datos) {
+        return switch (tipo) {
+            case "SIGNOS_VITALES" -> datos.getOrDefault("dxTx", "");
+            case "OZONO_MENOR" -> "Ozono menor";
+            case "OZONO_MAYOR" -> "Ozono mayor";
+            case "HOJA_ENFERMERIA" -> datos.getOrDefault("procedimientos", "");
+            default -> "";
+        };
+    }
+
+    private static long parseLong(String value, List<String> errores) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException exception) {
+            errores.add("Selecciona un paciente válido.");
+            return 0;
+        }
     }
 
     private static LocalDate parseDate(String value, List<String> errores) {

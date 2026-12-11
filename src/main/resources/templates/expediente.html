@@ -42,18 +42,25 @@
         <h2>Hojas de enfermería</h2>
         <div class="vacio" th:if="${#lists.isEmpty(hojas)}">No hay registros de enfermería.</div>
         <table class="t" th:unless="${#lists.isEmpty(hojas)}">
-            <tr><th>Fecha</th><th>Signos vitales</th><th>Tratamiento</th><th>Observaciones</th><th>Registró</th></tr>
+            <tr><th>Fecha</th><th>Formato</th><th>Detalle</th><th>Registró</th></tr>
             <tr th:each="h : ${hojas}">
                 <td th:text="${h.fechaHora()}"></td>
+                <td><span class="etq ok" th:text="${h.tipoTexto()}"></span></td>
                 <td>
-                    <span th:if="${h.peso() != null}" th:text="|${h.peso()} kg; |"></span>
-                    <span th:if="${h.temperatura() != null}" th:text="|${h.temperatura()} °C; |"></span>
-                    <span th:if="${h.frecuenciaCardiaca() != null}" th:text="|FC ${h.frecuenciaCardiaca()}; |"></span>
-                    <span th:if="${h.saturacionOxigeno() != null}" th:text="|SpO₂ ${h.saturacionOxigeno()}%; |"></span>
-                    <span th:if="${h.glucosa() != null}" th:text="|Glucosa ${h.glucosa()}; |"></span>
-                    <span th:if="${!h.presionArterial().isEmpty()}" th:text="|PA ${h.presionArterial()}|"></span>
+                    <span th:if="${!h.dato('peso').isEmpty()}" th:text="|Peso ${h.dato('peso')} kg; |"></span>
+                    <span th:if="${!h.dato('temperatura').isEmpty()}" th:text="|Temp. ${h.dato('temperatura')} °C; |"></span>
+                    <span th:if="${!h.dato('temperaturaInicial').isEmpty()}" th:text="|Temp. inicial ${h.dato('temperaturaInicial')} °C; |"></span>
+                    <span th:if="${!h.dato('temperaturaFinal').isEmpty()}" th:text="|Temp. final ${h.dato('temperaturaFinal')} °C; |"></span>
+                    <span th:if="${!h.dato('frecuenciaCardiaca').isEmpty()}" th:text="|FC ${h.dato('frecuenciaCardiaca')}; |"></span>
+                    <span th:if="${!h.dato('frecuenciaRespiratoria').isEmpty()}" th:text="|FR ${h.dato('frecuenciaRespiratoria')}; |"></span>
+                    <span th:if="${!h.dato('saturacionOxigeno').isEmpty()}" th:text="|SpO₂ ${h.dato('saturacionOxigeno')}%; |"></span>
+                    <span th:if="${!h.dato('presionArterial').isEmpty()}" th:text="|TA ${h.dato('presionArterial')}; |"></span>
+                    <span th:if="${!h.dato('horaAplicacion').isEmpty()}" th:text="|Aplicación ${h.dato('horaAplicacion')}; |"></span>
+                    <span th:if="${!h.dato('aplica').isEmpty()}" th:text="|Aplica ${h.dato('aplica')}|"></span>
+                    <div th:if="${!h.dato('dxTx').isEmpty()}" th:text="|Dx/Tx: ${h.dato('dxTx')}|"></div>
+                    <div th:if="${!h.dato('procedimientos').isEmpty()}" th:text="|Procedimientos: ${h.dato('procedimientos')}|"></div>
+                    <div th:if="${!h.observaciones().isEmpty()}" th:text="${h.observaciones()}"></div>
                 </td>
-                <td th:text="${h.tratamiento()}"></td><td th:text="${h.observaciones()}"></td>
                 <td th:text="${h.usuario()}"></td>
             </tr>
         </table>

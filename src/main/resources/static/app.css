@@ -56,9 +56,15 @@ h2{font-size:17px;letter-spacing:-.005em;font-weight:600;margin:0 0 14px}
 .btn.chico{min-height:34px;padding:0 14px;font-size:14px}
 label{display:block;font-weight:500;margin:18px 0 6px}
 label small{font-weight:400;color:var(--sub)}
-input[type=text],input[type=tel],input[type=email],input[type=date],input[type=search],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #c5d0d5;border-radius:var(--r);font:15px var(--fuente);background:var(--sup);color:var(--tinta)}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=time],input[type=number],input[type=search],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #c5d0d5;border-radius:var(--r);font:15px var(--fuente);background:var(--sup);color:var(--tinta)}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--azul);box-shadow:0 0 0 3px #14799f26}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid.cuatro{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.formato{border:1px solid var(--linea);border-radius:var(--r);padding:20px;margin:24px 0}
+.formato legend{padding:0 8px;font-weight:600;color:var(--azul-osc)}
+.formato h3{margin:22px 0 0;font-size:16px}
+.tabla-responsive{overflow-x:auto}
+.tabla-responsive table{min-width:760px}
 .aviso{padding:12px 16px;border-radius:var(--r);margin-bottom:16px;border:1px solid;font-weight:500}
 .aviso.mal{background:#fdf1f0;color:var(--mal);border-color:#f0c4c0}
 .aviso.bien{background:var(--verde-t);color:#1d6b29;border-color:#bfe0c5}
