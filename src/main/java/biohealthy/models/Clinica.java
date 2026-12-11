@@ -21,6 +21,10 @@ public final class Clinica {
         return LocalDate.now(ZONA);
     }
 
+    public static boolean fechaPasada(LocalDate fecha) {
+        return fecha != null && fecha.isBefore(hoy());
+    }
+
     public static List<LocalTime> horas() {
         return horasEntre(APERTURA, CIERRE_SEMANA);
     }

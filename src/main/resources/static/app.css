@@ -70,6 +70,11 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--azul);box-s
 .aviso.bien{background:var(--verde-t);color:#1d6b29;border-color:#bfe0c5}
 .aviso.info{background:var(--azul-t);color:var(--azul-osc);border-color:#bcd9e5}
 .aviso ul{margin:4px 0 0 18px;padding:0}
+.dialogo{width:min(420px,calc(100% - 32px));padding:24px;border:1px solid var(--linea);border-radius:var(--r);color:var(--tinta);box-shadow:0 20px 60px #13222b33}
+.dialogo::backdrop{background:#13222b66}
+.dialogo-cabecera h2{margin:0;color:var(--mal)}
+.dialogo p{margin:16px 0 24px;color:var(--sub)}
+.dialogo-acciones{justify-content:flex-end}
 .buscador{display:flex;gap:10px;margin-bottom:20px}.buscador input{flex:1}
 .lista .pac{display:flex;align-items:center;gap:14px;padding:12px;border-radius:var(--r);color:var(--tinta)}
 .lista .pac:hover{background:var(--fondo)}

@@ -176,11 +176,14 @@ public class AgendaController {
         }
         if (dia == null) {
             errores.add("Elige la fecha.");
+        } else if (Clinica.fechaPasada(dia)) {
+            errores.add("No se pueden agendar citas en días anteriores a hoy.");
         }
         if (hh == null || dia == null || !Clinica.horas(dia).contains(hh)) {
             errores.add("Elige una hora de la lista.");
         }
-        if (dia != null && hh != null && LocalDateTime.of(dia, hh).isBefore(LocalDateTime.now(Clinica.ZONA).minusMinutes(30))) {
+        if (dia != null && !Clinica.fechaPasada(dia) && hh != null
+                && LocalDateTime.of(dia, hh).isBefore(LocalDateTime.now(Clinica.ZONA).minusMinutes(30))) {
             errores.add("Esa hora ya pasó. Elige una fecha y hora de hoy en adelante.");
         }
         String limpias = notas.trim().length() > 300 ? notas.trim().substring(0, 300) : notas.trim();

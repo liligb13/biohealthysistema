@@ -34,7 +34,32 @@
     <input id="notas" type="text" name="notas" maxlength="300" placeholder="Ej. viene en ayunas">
     <div class="fila" style="margin-top:22px"><button class="btn" type="submit">Guardar cita</button><a class="btn sec" th:href="@{/agenda}">Cancelar</a></div>
 </form>
+<dialog id="fechaPasadaDialog" class="dialogo">
+    <div class="dialogo-cabecera">
+        <h2>Ese día ya pasó</h2>
+    </div>
+    <p>No se pueden hacer citas en días anteriores a hoy.</p>
+    <div class="fila dialogo-acciones">
+        <button class="btn" type="button" data-cerrar-dialogo>Entendido</button>
+    </div>
+</dialog>
 </main>
 </div>
+<script>
+const fechaInput = document.getElementById('fecha');
+const fechaPasadaDialog = document.getElementById('fechaPasadaDialog');
+
+fechaInput.addEventListener('change', function () {
+    if (fechaInput.value && fechaInput.value < fechaInput.min) {
+        fechaInput.value = '';
+        fechaPasadaDialog.showModal();
+    }
+});
+
+document.querySelector('[data-cerrar-dialogo]').addEventListener('click', function () {
+    fechaPasadaDialog.close();
+    fechaInput.focus();
+});
+</script>
 </body>
 </html>

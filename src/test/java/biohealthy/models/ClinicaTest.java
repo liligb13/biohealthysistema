@@ -36,4 +36,13 @@ class ClinicaTest {
     void domingoNoTieneHorario() {
         assertTrue(Clinica.horas(LocalDate.of(2026, 12, 20)).isEmpty());
     }
+
+    @Test
+    void soloRechazaFechasAnterioresAHoy() {
+        LocalDate hoy = Clinica.hoy();
+
+        assertTrue(Clinica.fechaPasada(hoy.minusDays(1)));
+        assertFalse(Clinica.fechaPasada(hoy));
+        assertFalse(Clinica.fechaPasada(hoy.plusDays(1)));
+    }
 }
