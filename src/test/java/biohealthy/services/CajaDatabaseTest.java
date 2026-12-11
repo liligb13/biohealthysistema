@@ -43,5 +43,8 @@ class CajaDatabaseTest {
         assertNotNull(caja.cierre(dia));
         assertEquals(-2, caja.registrar(0, paciente, 1, dia.atTime(13, 0), List.of(),
                 new Cobros.Calculo(0, 0, 0, 0), "usuario"));
+        assertTrue(caja.desbloquearDia(dia));
+        assertFalse(caja.diaCerrado(dia));
+        assertFalse(caja.desbloquearDia(dia));
     }
 }

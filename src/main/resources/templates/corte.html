@@ -27,6 +27,19 @@
 <div class="aviso info" th:if="${cerrado}">
     Corte confirmado por <b th:text="${cierre.usuario()}"></b> el <span th:text="${cierre.fechaHora()}"></span>. La caja está bloqueada para este día.
 </div>
+<div class="tarjeta noprint" th:if="${cerrado and puedeClinica}">
+    <h2>Desbloquear caja</h2>
+    <p>Esta acción permite registrar nuevos cobros del día. Quedará registrada en la auditoría.</p>
+    <form th:action="@{/caja/corte/desbloquear}" method="post" class="fila"
+          style="align-items:flex-end"
+          onsubmit="return confirm('¿Seguro que quieres desbloquear este corte?')">
+        <input type="hidden" name="dia" th:value="${dia}">
+        <div><label for="desbloquearContrasena">Confirma tu contraseña</label>
+            <input id="desbloquearContrasena" type="password" name="contrasena"
+                   autocomplete="current-password" required></div>
+        <button class="btn rojo" type="submit">Desbloquear corte</button>
+    </form>
+</div>
 <div class="grid">
     <div class="tarjeta"><small>Efectivo en caja</small><br><b style="font-size:30px" th:text="${corte.efectivoTexto()}"></b></div>
     <div class="tarjeta"><small>Tarjeta</small><br><b style="font-size:30px" th:text="${corte.tarjetaTexto()}"></b></div>

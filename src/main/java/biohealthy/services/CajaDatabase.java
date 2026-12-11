@@ -232,6 +232,14 @@ public class CajaDatabase {
         }
     }
 
+    public boolean desbloquearDia(LocalDate dia) throws SQLException {
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(
+                "DELETE FROM cierres_caja WHERE dia=?")) {
+            statement.setString(1, dia.toString());
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     private static boolean estaCerrado(Connection connection, LocalDate dia) throws SQLException {
         try (PreparedStatement p = connection.prepareStatement("SELECT 1 FROM cierres_caja WHERE dia=?")) {
             p.setString(1, dia.toString());

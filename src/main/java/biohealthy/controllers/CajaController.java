@@ -290,10 +290,12 @@ public class CajaController {
             flash.addFlashAttribute("error", "Solo se puede confirmar y cerrar el corte del día actual.");
             return "redirect:/caja/corte?dia=" + d;
         }
+
         if (caja.diaCerrado(d)) {
             flash.addFlashAttribute("error", "Este corte ya fue confirmado y la caja está cerrada.");
             return "redirect:/caja/corte?dia=" + d;
         }
+
         AuthDatabase.PasswordCheck verificacion = auth.verifyPassword(a.getName(), contrasena.toCharArray());
         if (verificacion.result() != AuthDatabase.Result.SUCCESS) {
             auth.audit("CORTE_CONFIRMACION_FALLIDA", a.getName(), request.getRemoteAddr(), "dia=" + d);
@@ -306,6 +308,38 @@ public class CajaController {
         }
         auth.audit("CORTE_CONFIRMADO", a.getName(), request.getRemoteAddr(), "dia=" + d);
         flash.addFlashAttribute("ok", "Corte confirmado. La caja quedó bloqueada para este día.");
+        return "redirect:/caja/corte?dia=" + d;
+    }
+
+    @PostMapping("/caja/corte/desbloquear")
+    public String desbloquearCorte(@RequestParam String dia, @RequestParam String contrasena,
+            Authentication authentication, HttpServletRequest request, RedirectAttributes flash)
+            throws SQLException {
+        LocalDate d;
+        try {
+            d = LocalDate.parse(dia);
+        } catch (DateTimeParseException exception) {
+            flash.addFlashAttribute("error", "La fecha del corte no es válida.");
+            return "redirect:/caja/corte";
+        }
+        if (!caja.diaCerrado(d)) {
+            flash.addFlashAttribute("error", "Este corte no está bloqueado.");
+            return "redirect:/caja/corte?dia=" + d;
+        }
+        AuthDatabase.PasswordCheck verificacion = auth.verifyPassword(authentication.getName(),
+                contrasena.toCharArray());
+        if (verificacion.result() != AuthDatabase.Result.SUCCESS) {
+            auth.audit("CORTE_DESBLOQUEO_FALLIDO", authentication.getName(), request.getRemoteAddr(),
+                    "dia=" + d);
+            flash.addFlashAttribute("error", "La contraseña no es correcta. El corte sigue bloqueado.");
+            return "redirect:/caja/corte?dia=" + d;
+        }
+        if (!caja.desbloquearDia(d)) {
+            flash.addFlashAttribute("error", "El corte ya fue desbloqueado por otro usuario.");
+            return "redirect:/caja/corte?dia=" + d;
+        }
+        auth.audit("CORTE_DESBLOQUEADO", authentication.getName(), request.getRemoteAddr(), "dia=" + d);
+        flash.addFlashAttribute("ok", "Corte desbloqueado. Se pueden registrar nuevos cobros.");
         return "redirect:/caja/corte?dia=" + d;
     }
 
