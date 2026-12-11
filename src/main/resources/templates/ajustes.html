@@ -27,6 +27,27 @@
     <div style="flex:1;min-width:90px"><label>Valor</label><input type="text" name="comisionValor" inputmode="decimal"></div>
     <button class="btn" type="submit">Agregar</button>
 </form></div>
+<div class="tarjeta"><h2>Insumos por tratamiento</h2>
+<p class="sub">Define los materiales y cantidades estándar que enfermería verá al preparar cada tratamiento.</p>
+<div th:each="config : ${configuracionesInsumos}" class="tarjeta" style="margin-bottom:16px">
+    <h3 th:text="${config.servicio().nombre()}"></h3>
+    <form th:action="@{/ajustes/servicios/{id}/insumos(id=${config.servicio().id()})}" method="post">
+        <table class="t">
+            <tr><th>Artículo</th><th>Cantidad estándar</th></tr>
+            <tr th:each="fila : ${config.filas()}">
+                <td><select name="articulo">
+                    <option value="0">Sin seleccionar</option>
+                    <option th:each="a : ${articulos}" th:value="${a.id()}" th:selected="${fila.articuloId() == a.id()}"
+                            th:text="|${a.nombre()} · existencia ${a.existencia()}|"></option>
+                </select></td>
+                <td><input type="number" name="cantidad" min="0" max="1000000000"
+                           th:value="${fila.cantidad() == 0 ? '' : fila.cantidad()}"></td>
+            </tr>
+        </table>
+        <button class="btn" type="submit">Guardar insumos</button>
+    </form>
+</div>
+</div>
 <div class="tarjeta"><h2>Medicos</h2>
 <form th:each="m : ${medicos}" th:action="@{/ajustes/medicos/{id}(id=${m.id()})}" method="post" class="fila" style="padding:12px 0;border-top:1px solid #eef2f7;align-items:flex-end">
     <div style="flex:2;min-width:200px"><label>Nombre</label><input type="text" name="nombre" th:value="${m.nombre()}" required></div>

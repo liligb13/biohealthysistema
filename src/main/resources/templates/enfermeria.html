@@ -6,221 +6,185 @@
 <header th:replace="~{layout :: menu(${activo})}"></header>
 <main class="main">
     <h1>Enfermería</h1>
-    <p class="sub" th:text="${puedeRegistrar} ? 'Captura las bitácoras clínicas y consulta los registros del paciente.' : 'Consulta los registros de enfermería del paciente.'"></p>
+    <p class="sub">Trabaja únicamente con los pacientes enviados por el médico.</p>
     <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
     <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
 
-    <form class="tarjeta noprint" th:action="@{/enfermeria}" method="get">
-        <label for="q">Buscar paciente</label>
-        <div class="buscador">
-            <input id="q" name="q" type="search" th:value="${q}" placeholder="Nombre, teléfono o expediente">
-            <button class="btn sec" type="submit">Buscar</button>
-        </div>
-        <label for="paciente">Paciente</label>
-        <select id="paciente" name="paciente" required>
-            <option value="">Selecciona un paciente</option>
-            <option th:each="p : ${pacientes}" th:value="${p.id()}" th:selected="${pacienteSel == p.id()}"
-                    th:text="|${p.expediente()} · ${p.nombre()}|"></option>
-        </select>
-        <button class="btn" type="submit">Ver registros</button>
-    </form>
+    <div class="grid" style="grid-template-columns:repeat(3,minmax(260px,1fr))">
+        <section class="tarjeta">
+            <h2>Por preparar</h2>
+            <div class="vacio" th:if="${#lists.isEmpty(porPreparar)}">Sin pacientes pendientes.</div>
+            <article th:each="c : ${porPreparar}" class="fila" style="justify-content:space-between;border-top:1px solid var(--linea);padding:12px 0">
+                <div><b th:text="${c.pacienteNombre()}"></b><br><small th:text="|${c.hora()} · ${c.servicioNombre()}|"></small></div>
+                <div class="fila">
+                    <form th:action="@{/enfermeria/iniciar}" method="post">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="cita" th:value="${c.id()}">
+                        <button class="btn chico" type="submit">Iniciar</button>
+                    </form>
+                </div>
+            </article>
+        </section>
+        <section class="tarjeta">
+            <h2>En tratamiento</h2>
+            <div class="vacio" th:if="${#lists.isEmpty(enTratamiento)}">Sin tratamientos en curso.</div>
+            <a th:each="c : ${enTratamiento}" th:href="@{/enfermeria(cita=${c.id()})}"
+               class="fila" style="justify-content:space-between;border-top:1px solid var(--linea);padding:12px 0;color:var(--tinta)">
+                <div><b th:text="${c.pacienteNombre()}"></b><br><small th:text="|${c.hora()} · ${c.servicioNombre()}|"></small></div>
+                <span class="etq pend">Continuar</span>
+            </a>
+        </section>
+        <section class="tarjeta">
+            <h2>Listo para cobro</h2>
+            <div class="vacio" th:if="${#lists.isEmpty(porCobrar)}">Sin pacientes listos.</div>
+            <article th:each="c : ${porCobrar}" style="border-top:1px solid var(--linea);padding:12px 0">
+                <b th:text="${c.pacienteNombre()}"></b><br><small th:text="|${c.hora()} · ${c.servicioNombre()}|"></small>
+            </article>
+        </section>
+    </div>
 
-    <form class="tarjeta" th:if="${puedeRegistrar}" th:action="@{/enfermeria}" method="post">
+    <form class="tarjeta" th:if="${citaSel != null and (citaSel.porPreparar() or citaSel.preparado())}"
+          th:action="@{/enfermeria}" method="post">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-        <h2>Nuevo registro</h2>
-        <label for="pacienteRegistro">Paciente</label>
-        <select id="pacienteRegistro" name="paciente" required>
-            <option value="">Selecciona un paciente</option>
-            <option th:each="p : ${pacientes}" th:value="${p.id()}" th:selected="${pacienteSel == p.id()}"
-                    th:text="|${p.expediente()} · ${p.nombre()}|"></option>
-        </select>
-        <label>Formato</label>
-        <div class="opciones">
-            <label class="opcion"><input type="radio" name="tipo" value="SIGNOS_VITALES" checked>
-                <span>Signos vitales<small>Bitácora E-02</small></span></label>
-            <label class="opcion"><input type="radio" name="tipo" value="OZONO_MENOR">
-                <span>Ozono menor<small>Bitácora 2026</small></span></label>
-            <label class="opcion"><input type="radio" name="tipo" value="OZONO_MAYOR">
-                <span>Ozono mayor<small>Bitácora 2026</small></span></label>
-            <label class="opcion"><input type="radio" name="tipo" value="HOJA_ENFERMERIA">
-                <span>Hoja BH-F12<small>Hoja de enfermería</small></span></label>
-        </div>
+        <input type="hidden" name="cita" th:value="${citaSel.id()}">
+        <h2 th:text="|${citaSel.pacienteNombre()} · ${citaSel.servicioNombre()}|"></h2>
         <div class="dos">
             <div><label for="fecha">Fecha</label><input id="fecha" name="fecha" type="date" th:value="${fecha}" required></div>
             <div><label for="hora">Hora</label><input id="hora" name="hora" type="time" th:value="${hora}" required></div>
         </div>
 
-        <fieldset class="formato" data-formato="SIGNOS_VITALES">
-            <legend>Bitácora de signos vitales</legend>
+        <fieldset class="formato" th:if="${tipo == 'SIGNOS_VITALES'}">
+            <legend>Signos vitales</legend>
             <div class="grid">
-                <div><label for="doctor">Doctor</label><input id="doctor" name="doctor" maxlength="120"></div>
-                <div><label for="presionArterial">TA</label><input id="presionArterial" name="presionArterial" maxlength="20" placeholder="120/80"></div>
-                <div><label for="frecuenciaCardiaca">FC (lpm)</label><input id="frecuenciaCardiaca" name="frecuenciaCardiaca" type="number" min="0" max="300"></div>
-                <div><label for="frecuenciaRespiratoria">FR (rpm)</label><input id="frecuenciaRespiratoria" name="frecuenciaRespiratoria" type="number" min="0" max="100"></div>
-                <div><label for="temperatura">TC (°C)</label><input id="temperatura" name="temperatura" type="number" min="20" max="45" step="0.1"></div>
-                <div><label for="saturacionOxigeno">SpO₂ (%)</label><input id="saturacionOxigeno" name="saturacionOxigeno" type="number" min="0" max="100"></div>
-                <div><label for="peso">Peso (kg)</label><input id="peso" name="peso" type="number" min="0" max="500" step="0.1"></div>
+                <div><label>TA</label><input name="presionArterial" maxlength="20" placeholder="120/80"></div>
+                <div><label>FC (lpm)</label><input name="frecuenciaCardiaca" type="number" min="0" max="300"></div>
+                <div><label>FR (rpm)</label><input name="frecuenciaRespiratoria" type="number" min="0" max="100"></div>
+                <div><label>TC (°C)</label><input name="temperatura" type="number" min="20" max="45" step="0.1"></div>
+                <div><label>SpO₂ (%)</label><input name="saturacionOxigeno" type="number" min="0" max="100"></div>
+                <div><label>Peso (kg)</label><input name="peso" type="number" min="0" max="500" step="0.1"></div>
             </div>
-            <label for="dxTx">Dx/Tx</label><textarea id="dxTx" name="dxTx" rows="3" maxlength="500"></textarea>
-            <label for="observacionesVitales">Observación</label>
-            <textarea id="observacionesVitales" name="observaciones" rows="3" maxlength="2000"></textarea>
+            <label>Dx/Tx</label><textarea name="dxTx" rows="3" maxlength="500"></textarea>
         </fieldset>
 
-        <fieldset class="formato" data-formato="OZONO_MENOR" hidden disabled>
+        <fieldset class="formato" th:if="${tipo == 'OZONO_MENOR'}">
             <legend>Bitácora ozono menor</legend>
             <div class="grid cuatro">
-                <div><label for="horaAplicacionMenor">Hora aplicación</label><input id="horaAplicacionMenor" name="horaAplicacion" type="time"></div>
-                <div><label for="solucionHartmannMenor">Sol. Hartmann 500 ml</label><input id="solucionHartmannMenor" name="solucionHartmann" type="number" min="0" step="1"></div>
-                <div><label for="equipoMenor">Equipo</label><input id="equipoMenor" name="equipo" type="number" min="0" step="1"></div>
-                <div><label for="mariposa21gMenor">Mariposa 21G</label><input id="mariposa21gMenor" name="mariposa21g" type="number" min="0" step="1"></div>
-                <div><label for="mariposa19gMenor">Mariposa 19G</label><input id="mariposa19gMenor" name="mariposa19g" type="number" min="0" step="1"></div>
-                <div><label for="mariposa24gMenor">Mariposa 24G</label><input id="mariposa24gMenor" name="mariposa24g" type="number" min="0" step="1"></div>
-                <div><label for="mariposa22gMenor">Mariposa 22G</label><input id="mariposa22gMenor" name="mariposa22g" type="number" min="0" step="1"></div>
-                <div><label for="cateter21gMenor">Catéter 21G</label><input id="cateter21gMenor" name="cateter21g" type="number" min="0" step="1"></div>
-                <div><label for="cateter19gMenor">Catéter 19G</label><input id="cateter19gMenor" name="cateter19g" type="number" min="0" step="1"></div>
-                <div><label for="cateter24gMenor">Catéter 24G</label><input id="cateter24gMenor" name="cateter24g" type="number" min="0" step="1"></div>
-                <div><label for="cateter22gMenor">Catéter 22G</label><input id="cateter22gMenor" name="cateter22g" type="number" min="0" step="1"></div>
-                <div><label for="jeringa5mlMenor">Jeringa 5 ml</label><input id="jeringa5mlMenor" name="jeringa5ml" type="number" min="0" step="1"></div>
-                <div><label for="jeringa20mlMenor">Jeringa 20 ml</label><input id="jeringa20mlMenor" name="jeringa20ml" type="number" min="0" step="1"></div>
-                <div><label for="aguja20gMenor">Aguja 20G</label><input id="aguja20gMenor" name="aguja20g" type="number" min="0" step="1"></div>
-                <div><label for="mlMVIMenor">Ml MVI</label><input id="mlMVIMenor" name="mlMVI" type="number" min="0" step="0.1"></div>
-                <div><label for="mineralesMenor">Minerales</label><input id="mineralesMenor" name="minerales" type="number" min="0" step="0.1"></div>
-                <div><label for="ampBicarbonatoMenor">Amp. bicarbonato</label><input id="ampBicarbonatoMenor" name="ampBicarbonato" type="number" min="0" step="1"></div>
-                <div><label for="mlBicarbonatoMenor">Ml bicarbonato</label><input id="mlBicarbonatoMenor" name="mlBicarbonato" type="number" min="0" step="0.1"></div>
-                <div><label for="czNvMenor">CZ/NV</label><input id="czNvMenor" name="czNv" type="number" min="0" step="0.1"></div>
-                <div><label for="horaRetiroMenor">Hora retorno</label><input id="horaRetiroMenor" name="horaRetiro" type="time"></div>
-                <div><label for="aplicaMenor">Aplica</label><input id="aplicaMenor" name="aplica" maxlength="120"></div>
+                <div><label>Hora aplicación</label><input name="horaAplicacion" type="time"></div>
+                <div><label>Sol. Hartmann</label><input name="solucionHartmann" type="number" min="0" th:value="${cantidadesInsumos['solucionHartmann']}"></div>
+                <div><label>Equipo</label><input name="equipo" type="number" min="0" th:value="${cantidadesInsumos['equipo']}"></div>
+                <div><label>Mariposa 21G</label><input name="mariposa21g" type="number" min="0" th:value="${cantidadesInsumos['mariposa21g']}"></div>
+                <div><label>Mariposa 19G</label><input name="mariposa19g" type="number" min="0" th:value="${cantidadesInsumos['mariposa19g']}"></div>
+                <div><label>Mariposa 24G</label><input name="mariposa24g" type="number" min="0" th:value="${cantidadesInsumos['mariposa24g']}"></div>
+                <div><label>Mariposa 22G</label><input name="mariposa22g" type="number" min="0" th:value="${cantidadesInsumos['mariposa22g']}"></div>
+                <div><label>Catéter 21G</label><input name="cateter21g" type="number" min="0" th:value="${cantidadesInsumos['cateter21g']}"></div>
+                <div><label>Catéter 19G</label><input name="cateter19g" type="number" min="0" th:value="${cantidadesInsumos['cateter19g']}"></div>
+                <div><label>Catéter 24G</label><input name="cateter24g" type="number" min="0" th:value="${cantidadesInsumos['cateter24g']}"></div>
+                <div><label>Catéter 22G</label><input name="cateter22g" type="number" min="0" th:value="${cantidadesInsumos['cateter22g']}"></div>
+                <div><label>Jeringa 5 ml</label><input name="jeringa5ml" type="number" min="0" th:value="${cantidadesInsumos['jeringa5ml']}"></div>
+                <div><label>Jeringa 20 ml</label><input name="jeringa20ml" type="number" min="0" th:value="${cantidadesInsumos['jeringa20ml']}"></div>
+                <div><label>Aguja 20G</label><input name="aguja20g" type="number" min="0" th:value="${cantidadesInsumos['aguja20g']}"></div>
+                <div><label>MVI ml</label><input name="mlMVI" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['mlMVI']}"></div>
+                <div><label>Minerales</label><input name="minerales" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['minerales']}"></div>
+                <div><label>Amp. bicarbonato</label><input name="ampBicarbonato" type="number" min="0" th:value="${cantidadesInsumos['ampBicarbonato']}"></div>
+                <div><label>Bicarbonato ml</label><input name="mlBicarbonato" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['mlBicarbonato']}"></div>
+                <div><label>CZ/NV</label><input name="czNv" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['czNv']}"></div>
+                <div><label>Hora retorno</label><input name="horaRetiro" type="time"></div>
+                <div><label>Aplica</label><input name="aplica" maxlength="120"></div>
             </div>
-            <label for="otroMenor">Otro</label><textarea id="otroMenor" name="otro" rows="2" maxlength="500"></textarea>
-            <label for="observacionesMenor">Observaciones</label>
-            <textarea id="observacionesMenor" name="observaciones" rows="3" maxlength="2000"></textarea>
+            <label>Otro</label><textarea name="otro" rows="2" maxlength="500"></textarea>
         </fieldset>
 
-        <fieldset class="formato" data-formato="OZONO_MAYOR" hidden disabled>
+        <fieldset class="formato" th:if="${tipo == 'OZONO_MAYOR'}">
             <legend>Bitácora ozono mayor</legend>
             <div class="grid cuatro">
-                <div><label for="horaAplicacionMayor">Hora aplicación</label><input id="horaAplicacionMayor" name="horaAplicacion" type="time"></div>
-                <div><label for="solucionHartmannMayor">Sol. Hartmann 500 ml</label><input id="solucionHartmannMayor" name="solucionHartmann" type="number" min="0" step="1"></div>
-                <div><label for="equipoVidrioMayor">Equipo vidrio</label><input id="equipoVidrioMayor" name="equipoVidrio" type="number" min="0" step="1"></div>
-                <div><label for="lineaTransferenciaMayor">Línea transferencia</label><input id="lineaTransferenciaMayor" name="lineaTransferencia" type="number" min="0" step="1"></div>
-                <div><label for="filtroMayor">Filtro</label><input id="filtroMayor" name="filtro" type="number" min="0" step="1"></div>
-                <div><label for="mariposa21gMayor">Mariposa 21G</label><input id="mariposa21gMayor" name="mariposa21g" type="number" min="0" step="1"></div>
-                <div><label for="mariposa19gMayor">Mariposa 19G</label><input id="mariposa19gMayor" name="mariposa19g" type="number" min="0" step="1"></div>
-                <div><label for="jeringa50mlMayor">Jeringa 50 ml</label><input id="jeringa50mlMayor" name="jeringa50ml" type="number" min="0" step="1"></div>
-                <div><label for="mlMVIMayor">Ml MVI</label><input id="mlMVIMayor" name="mlMVI" type="number" min="0" step="0.1"></div>
-                <div><label for="mineralesMayor">Minerales</label><input id="mineralesMayor" name="minerales" type="number" min="0" step="0.1"></div>
-                <div><label for="ampBicarbonatoMayor">Amp. bicarbonato</label><input id="ampBicarbonatoMayor" name="ampBicarbonato" type="number" min="0" step="1"></div>
-                <div><label for="mlBicarbonatoMayor">Ml bicarbonato</label><input id="mlBicarbonatoMayor" name="mlBicarbonato" type="number" min="0" step="0.1"></div>
-                <div><label for="czNvMayor">CZ/NV</label><input id="czNvMayor" name="czNv" type="number" min="0" step="0.1"></div>
-                <div><label for="horaRetiroMayor">Hora retorno</label><input id="horaRetiroMayor" name="horaRetiro" type="time"></div>
-                <div><label for="aplicaMayor">Aplica</label><input id="aplicaMayor" name="aplica" maxlength="120"></div>
+                <div><label>Hora aplicación</label><input name="horaAplicacion" type="time"></div>
+                <div><label>Sol. Hartmann</label><input name="solucionHartmann" type="number" min="0" th:value="${cantidadesInsumos['solucionHartmann']}"></div>
+                <div><label>Equipo vidrio</label><input name="equipoVidrio" type="number" min="0" th:value="${cantidadesInsumos['equipoVidrio']}"></div>
+                <div><label>Línea transferencia</label><input name="lineaTransferencia" type="number" min="0" th:value="${cantidadesInsumos['lineaTransferencia']}"></div>
+                <div><label>Filtro</label><input name="filtro" type="number" min="0" th:value="${cantidadesInsumos['filtro']}"></div>
+                <div><label>Mariposa 21G</label><input name="mariposa21g" type="number" min="0" th:value="${cantidadesInsumos['mariposa21g']}"></div>
+                <div><label>Mariposa 19G</label><input name="mariposa19g" type="number" min="0" th:value="${cantidadesInsumos['mariposa19g']}"></div>
+                <div><label>Jeringa 50 ml</label><input name="jeringa50ml" type="number" min="0" th:value="${cantidadesInsumos['jeringa50ml']}"></div>
+                <div><label>MVI ml</label><input name="mlMVI" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['mlMVI']}"></div>
+                <div><label>Minerales</label><input name="minerales" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['minerales']}"></div>
+                <div><label>Amp. bicarbonato</label><input name="ampBicarbonato" type="number" min="0" th:value="${cantidadesInsumos['ampBicarbonato']}"></div>
+                <div><label>Bicarbonato ml</label><input name="mlBicarbonato" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['mlBicarbonato']}"></div>
+                <div><label>CZ/NV</label><input name="czNv" type="number" min="0" step="0.1" th:value="${cantidadesInsumos['czNv']}"></div>
+                <div><label>Hora retorno</label><input name="horaRetiro" type="time"></div>
+                <div><label>Aplica</label><input name="aplica" maxlength="120"></div>
             </div>
-            <label for="otroMayor">Otro</label><textarea id="otroMayor" name="otro" rows="2" maxlength="500"></textarea>
-            <label for="observacionesMayor">Observaciones</label>
-            <textarea id="observacionesMayor" name="observaciones" rows="3" maxlength="2000"></textarea>
+            <label>Otro</label><textarea name="otro" rows="2" maxlength="500"></textarea>
         </fieldset>
 
-        <fieldset class="formato" data-formato="HOJA_ENFERMERIA" hidden disabled>
+        <fieldset class="formato" th:if="${tipo == 'HOJA_ENFERMERIA'}">
             <legend>Hoja de enfermería BH-F12</legend>
-            <h3>Datos de identificación</h3>
             <div class="grid">
-                <div><label for="sexo">Sexo</label><select id="sexo" name="sexo"><option value="">Selecciona</option><option>Femenino</option><option>Masculino</option></select></div>
-                <div><label for="fechaNacimiento">Fecha de nacimiento</label><input id="fechaNacimiento" name="fechaNacimiento" type="date"></div>
-                <div><label for="edad">Edad</label><input id="edad" name="edad" type="number" min="0" max="120"></div>
-                <div><label for="pesoHoja">Peso (kg)</label><input id="pesoHoja" name="peso" type="number" min="0" max="500" step="0.1"></div>
-                <div><label for="talla">Talla (m)</label><input id="talla" name="talla" type="number" min="0" max="3" step="0.01"></div>
+                <div><label>Sexo</label><select name="sexo"><option value="">Selecciona</option><option>Femenino</option><option>Masculino</option></select></div>
+                <div><label>Fecha de nacimiento</label><input name="fechaNacimiento" type="date"></div>
+                <div><label>Edad</label><input name="edad" type="number" min="0" max="120"></div>
+                <div><label>Peso (kg)</label><input name="peso" type="number" min="0" max="500" step="0.1"></div>
+                <div><label>Talla (m)</label><input name="talla" type="number" min="0" max="3" step="0.01"></div>
             </div>
-            <h3>Signos vitales al inicio</h3>
+            <h3>Al inicio</h3>
             <div class="grid">
-                <div><label for="horaInicial">Hora</label><input id="horaInicial" name="horaInicial" type="time"></div>
-                <div><label for="temperaturaInicial">Temperatura (°C)</label><input id="temperaturaInicial" name="temperaturaInicial" type="number" min="20" max="45" step="0.1"></div>
-                <div><label for="presionArterialInicial">TA</label><input id="presionArterialInicial" name="presionArterialInicial" maxlength="20"></div>
-                <div><label for="frecuenciaCardiacaInicial">FC/Pulso</label><input id="frecuenciaCardiacaInicial" name="frecuenciaCardiacaInicial" type="number" min="0" max="300"></div>
-                <div><label for="frecuenciaRespiratoriaInicial">FR</label><input id="frecuenciaRespiratoriaInicial" name="frecuenciaRespiratoriaInicial" type="number" min="0" max="100"></div>
+                <div><label>Hora</label><input name="horaInicial" type="time"></div>
+                <div><label>Temperatura</label><input name="temperaturaInicial" type="number" min="20" max="45" step="0.1"></div>
+                <div><label>TA</label><input name="presionArterialInicial" maxlength="20"></div>
+                <div><label>FC/Pulso</label><input name="frecuenciaCardiacaInicial" type="number" min="0" max="300"></div>
+                <div><label>FR</label><input name="frecuenciaRespiratoriaInicial" type="number" min="0" max="100"></div>
             </div>
-            <h3>Signos vitales al finalizar</h3>
+            <h3>Al finalizar</h3>
             <div class="grid">
-                <div><label for="horaFinal">Hora</label><input id="horaFinal" name="horaFinal" type="time"></div>
-                <div><label for="temperaturaFinal">Temperatura (°C)</label><input id="temperaturaFinal" name="temperaturaFinal" type="number" min="20" max="45" step="0.1"></div>
-                <div><label for="presionArterialFinal">TA</label><input id="presionArterialFinal" name="presionArterialFinal" maxlength="20"></div>
-                <div><label for="frecuenciaCardiacaFinal">FC/Pulso</label><input id="frecuenciaCardiacaFinal" name="frecuenciaCardiacaFinal" type="number" min="0" max="300"></div>
-                <div><label for="frecuenciaRespiratoriaFinal">FR</label><input id="frecuenciaRespiratoriaFinal" name="frecuenciaRespiratoriaFinal" type="number" min="0" max="100"></div>
+                <div><label>Hora</label><input name="horaFinal" type="time"></div>
+                <div><label>Temperatura</label><input name="temperaturaFinal" type="number" min="20" max="45" step="0.1"></div>
+                <div><label>TA</label><input name="presionArterialFinal" maxlength="20"></div>
+                <div><label>FC/Pulso</label><input name="frecuenciaCardiacaFinal" type="number" min="0" max="300"></div>
+                <div><label>FR</label><input name="frecuenciaRespiratoriaFinal" type="number" min="0" max="100"></div>
             </div>
-            <label for="habitusExterior">Habitus exterior</label>
-            <textarea id="habitusExterior" name="habitusExterior" rows="4" maxlength="2000"></textarea>
+            <label>Habitus exterior</label><textarea name="habitusExterior" rows="4" maxlength="2000"></textarea>
             <h3>Administración de medicamentos</h3>
-            <div class="tabla-responsive">
-                <table class="t">
-                    <tr><th>Medicamento</th><th>Fecha</th><th>Hora</th><th>Dosis</th><th>Vía</th><th>Quien aplica</th></tr>
-                    <tr th:each="n : ${#numbers.sequence(1,3)}">
-                        <td><input th:name="|medicamento${n}|" th:aria-label="|Medicamento ${n}|"></td>
-                        <td><input th:name="|medicamento${n}Fecha|" type="date" th:aria-label="|Fecha medicamento ${n}|"></td>
-                        <td><input th:name="|medicamento${n}Hora|" type="time" th:aria-label="|Hora medicamento ${n}|"></td>
-                        <td><input th:name="|medicamento${n}Dosis|" th:aria-label="|Dosis medicamento ${n}|"></td>
-                        <td><input th:name="|medicamento${n}Via|" th:aria-label="|Vía medicamento ${n}|"></td>
-                        <td><input th:name="|medicamento${n}Aplica|" th:aria-label="|Quien aplica medicamento ${n}|"></td>
-                    </tr>
-                </table>
-            </div>
-            <label for="procedimientos">Procedimientos realizados</label>
-            <textarea id="procedimientos" name="procedimientos" rows="4" maxlength="2000"></textarea>
-            <label for="observacionesHoja">Comentarios u observaciones</label>
-            <textarea id="observacionesHoja" name="observaciones" rows="4" maxlength="2000"></textarea>
+            <div class="tabla-responsive"><table class="t">
+                <tr><th>Medicamento</th><th>Fecha</th><th>Hora</th><th>Dosis</th><th>Vía</th><th>Quien aplica</th></tr>
+                <tr th:each="n : ${#numbers.sequence(1,3)}">
+                    <td><input th:name="|medicamento${n}|" th:aria-label="|Medicamento ${n}|"></td>
+                    <td><input th:name="|medicamento${n}Fecha|" type="date"></td>
+                    <td><input th:name="|medicamento${n}Hora|" type="time"></td>
+                    <td><input th:name="|medicamento${n}Dosis|"></td>
+                    <td><input th:name="|medicamento${n}Via|"></td>
+                    <td><input th:name="|medicamento${n}Aplica|"></td>
+                </tr>
+            </table></div>
+            <label>Procedimientos realizados</label><textarea name="procedimientos" rows="4" maxlength="2000"></textarea>
             <div class="dos">
-                <div><label for="profesional">Profesional que presenta</label><input id="profesional" name="profesional" maxlength="120"></div>
-                <div><label for="firma">Firma</label><input id="firma" name="firma" maxlength="120" placeholder="Nombre o identificación"></div>
+                <div><label>Profesional que presenta</label><input name="profesional" maxlength="120"></div>
+                <div><label>Firma</label><input name="firma" maxlength="120"></div>
             </div>
         </fieldset>
 
-        <button class="btn" type="submit">Guardar registro</button>
+        <fieldset class="formato">
+            <legend>Insumos utilizados</legend>
+            <div class="grid">
+                <div th:each="i : ${insumos}">
+                    <label th:text="|${i.articulo()} (disponibles ${i.existencia()})|"></label>
+                    <input th:name="|insumo_${i.articuloId()}|" type="number" min="1"
+                           th:max="${i.existencia()}" th:value="${i.cantidad()}"
+                           th:data-formato="${camposInsumos[i.articuloId()]}" required>
+                </div>
+            </div>
+        </fieldset>
+        <label>Observaciones</label>
+        <textarea name="observaciones" rows="3" maxlength="2000"></textarea>
+        <button class="btn verde" type="submit">Confirmar preparación y descontar inventario</button>
     </form>
 
-    <div class="tarjeta tabla-responsive">
-        <h2>Registros recientes</h2>
-        <div class="vacio" th:if="${#lists.isEmpty(registros)}">No hay registros de enfermería.</div>
+    <div class="tarjeta" th:if="${citaSel != null}">
+        <h2>Últimas hojas del paciente</h2>
+        <div class="vacio" th:if="${#lists.isEmpty(registros)}">No hay hojas anteriores.</div>
         <table class="t" th:unless="${#lists.isEmpty(registros)}">
-            <tr><th>Fecha</th><th>Formato</th><th>Paciente</th><th>Detalle</th><th>Registró</th></tr>
+            <tr><th>Fecha</th><th>Formato</th><th>Detalle</th><th>Registró</th></tr>
             <tr th:each="r : ${registros}">
-                <td th:text="${r.fechaHora()}"></td>
-                <td><span class="etq ok" th:text="${r.tipoTexto()}"></span></td>
-                <td th:text="|${r.paciente()} (${r.pacienteId()})|"></td>
-                <td>
-                    <div th:if="${r.tipo() == 'SIGNOS_VITALES'}">
-                        <span th:if="${!r.dato('doctor').isEmpty()}" th:text="|Dr. ${r.dato('doctor')}; |"></span>
-                        <span th:if="${!r.dato('presionArterial').isEmpty()}" th:text="|TA ${r.dato('presionArterial')}; |"></span>
-                        <span th:if="${!r.dato('frecuenciaCardiaca').isEmpty()}" th:text="|FC ${r.dato('frecuenciaCardiaca')}; |"></span>
-                        <span th:if="${!r.dato('frecuenciaRespiratoria').isEmpty()}" th:text="|FR ${r.dato('frecuenciaRespiratoria')}; |"></span>
-                        <span th:if="${!r.dato('temperatura').isEmpty()}" th:text="|TC ${r.dato('temperatura')} °C; |"></span>
-                        <span th:if="${!r.dato('saturacionOxigeno').isEmpty()}" th:text="|SpO₂ ${r.dato('saturacionOxigeno')}%; |"></span>
-                        <span th:if="${!r.dato('peso').isEmpty()}" th:text="|Peso ${r.dato('peso')} kg|"></span>
-                        <div th:if="${!r.dato('dxTx').isEmpty()}" th:text="|Dx/Tx: ${r.dato('dxTx')}|"></div>
-                    </div>
-                    <div th:if="${r.tipo() == 'OZONO_MENOR' or r.tipo() == 'OZONO_MAYOR'}">
-                        <span th:if="${!r.dato('horaAplicacion').isEmpty()}" th:text="|Aplicación ${r.dato('horaAplicacion')}; |"></span>
-                        <span th:if="${!r.dato('solucionHartmann').isEmpty()}" th:text="|Hartmann ${r.dato('solucionHartmann')}; |"></span>
-                        <span th:if="${!r.dato('mlMVI').isEmpty()}" th:text="|MVI ${r.dato('mlMVI')} ml; |"></span>
-                        <span th:if="${!r.dato('mlBicarbonato').isEmpty()}" th:text="|Bicarbonato ${r.dato('mlBicarbonato')} ml; |"></span>
-                        <span th:if="${!r.dato('horaRetiro').isEmpty()}" th:text="|Retorno ${r.dato('horaRetiro')}; |"></span>
-                        <span th:if="${!r.dato('aplica').isEmpty()}" th:text="|Aplica ${r.dato('aplica')}|"></span>
-                    </div>
-                    <div th:if="${r.tipo() == 'HOJA_ENFERMERIA'}">
-                        <span th:if="${!r.dato('peso').isEmpty()}" th:text="|Peso ${r.dato('peso')} kg; |"></span>
-                        <span th:if="${!r.dato('talla').isEmpty()}" th:text="|Talla ${r.dato('talla')} m; |"></span>
-                        <span th:if="${!r.dato('temperaturaInicial').isEmpty()}" th:text="|Temp. inicial ${r.dato('temperaturaInicial')} °C; |"></span>
-                        <span th:if="${!r.dato('temperaturaFinal').isEmpty()}" th:text="|Temp. final ${r.dato('temperaturaFinal')} °C|"></span>
-                        <span th:if="${r.dato('temperaturaInicial').isEmpty() and !r.dato('temperatura').isEmpty()}"
-                              th:text="|Temp. ${r.dato('temperatura')} °C; |"></span>
-                        <span th:if="${r.dato('frecuenciaCardiacaInicial').isEmpty() and !r.dato('frecuenciaCardiaca').isEmpty()}"
-                              th:text="|FC ${r.dato('frecuenciaCardiaca')}; |"></span>
-                        <span th:if="${r.dato('presionArterialInicial').isEmpty() and !r.dato('presionArterial').isEmpty()}"
-                              th:text="|TA ${r.dato('presionArterial')}|"></span>
-                        <div th:if="${!r.dato('procedimientos').isEmpty()}" th:text="|Procedimientos: ${r.dato('procedimientos')}|"></div>
-                        <div th:if="${!r.dato('tratamiento').isEmpty()}" th:text="|Tratamiento: ${r.dato('tratamiento')}|"></div>
-                    </div>
-                    <div th:if="${!r.observaciones().isEmpty()}" th:text="${r.observaciones()}"></div>
-                    <div th:if="${r.tipo() == 'HOJA_ENFERMERIA' and !r.dato('profesional').isEmpty()}"
-                         th:text="|Profesional: ${r.dato('profesional')}|"></div>
-                </td>
+                <td th:text="${r.fechaHora()}"></td><td th:text="${r.tipoTexto()}"></td>
+                <td th:text="${r.tratamiento().isEmpty()} ? ${r.observaciones()} : ${r.tratamiento()}"></td>
                 <td th:text="${r.usuario()}"></td>
             </tr>
         </table>
@@ -228,13 +192,12 @@
 </main>
 </div>
 <script>
-document.querySelectorAll('input[name="tipo"]').forEach(function (radio) {
-    radio.addEventListener('change', function () {
-        document.querySelectorAll('.formato').forEach(function (fieldset) {
-            var activo = fieldset.dataset.formato === radio.value;
-            fieldset.hidden = !activo;
-            fieldset.disabled = !activo;
-        });
+document.querySelectorAll('[data-formato]').forEach(function (input) {
+    input.addEventListener('input', function () {
+        var formato = document.querySelector('[name="' + input.dataset.formato + '"]');
+        if (formato) {
+            formato.value = input.value;
+        }
     });
 });
 </script>

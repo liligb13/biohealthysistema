@@ -20,6 +20,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 public final class ReportExport {
+    public record ExcelSheet(String name, List<String> headers, List<List<Object>> rows) {
+    }
+
     private ReportExport() {
     }
 
@@ -62,6 +65,68 @@ public final class ReportExport {
             return attachment(filename + ".xlsx",
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", output.toByteArray());
         }
+    }
+
+    public static ResponseEntity<byte[]> excel(String filename, String title, List<ExcelSheet> sheets)
+            throws IOException {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            CellStyle currency = workbook.createCellStyle();
+            currency.setDataFormat(workbook.createDataFormat().getFormat("$#,##0.00"));
+            CellStyle integer = workbook.createCellStyle();
+            integer.setDataFormat(workbook.createDataFormat().getFormat("#,##0"));
+            for (ExcelSheet sheetData : sheets) {
+                var sheet = workbook.createSheet(sheetData.name());
+                Font titleFont = workbook.createFont();
+                titleFont.setBold(true);
+                titleFont.setFontHeightInPoints((short) 15);
+                CellStyle titleStyle = workbook.createCellStyle();
+                titleStyle.setFont(titleFont);
+                Row titleRow = sheet.createRow(0);
+                titleRow.createCell(0).setCellValue(title);
+                titleRow.getCell(0).setCellStyle(titleStyle);
+
+                Font headerFont = workbook.createFont();
+                headerFont.setBold(true);
+                CellStyle headerStyle = workbook.createCellStyle();
+                headerStyle.setFont(headerFont);
+                Row headerRow = sheet.createRow(2);
+                for (int i = 0; i < sheetData.headers().size(); i++) {
+                    Cell cell = headerRow.createCell(i);
+                    cell.setCellValue(sheetData.headers().get(i));
+                    cell.setCellStyle(headerStyle);
+                }
+                int rowIndex = 3;
+                for (List<Object> values : sheetData.rows()) {
+                    Row row = sheet.createRow(rowIndex++);
+                    for (int i = 0; i < sheetData.headers().size(); i++) {
+                        Object value = i < values.size() ? values.get(i) : "";
+                        Cell cell = row.createCell(i);
+                        if (value instanceof Number number) {
+                            cell.setCellValue(number.doubleValue());
+                            cell.setCellStyle(isCurrencyHeader(sheetData.headers().get(i)) ? currency : integer);
+                        } else if (value instanceof String text && text.startsWith("=")) {
+                            cell.setCellFormula(text.substring(1));
+                        } else {
+                            cell.setCellValue(value == null ? "" : value.toString());
+                        }
+                    }
+                }
+                for (int i = 0; i < sheetData.headers().size(); i++) {
+                    sheet.autoSizeColumn(i);
+                    sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + 512, 12000));
+                }
+            }
+            workbook.write(output);
+            return attachment(filename + ".xlsx",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", output.toByteArray());
+        }
+    }
+
+    private static boolean isCurrencyHeader(String header) {
+        String normalized = header.toLowerCase();
+        return normalized.contains("importe") || normalized.contains("total") || normalized.contains("efectivo")
+                || normalized.contains("tarjeta") || normalized.contains("comisión") || normalized.contains("clínica")
+                || normalized.contains("ingreso");
     }
 
     public static ResponseEntity<byte[]> pdf(String filename, String title, List<String> headers,

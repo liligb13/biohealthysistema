@@ -53,6 +53,7 @@
                 <a th:classappend="${activo == 'corte'} ? 'on'" th:href="@{/caja/corte}">Corte del día</a>
                 <a th:classappend="${activo == 'comisiones'} ? 'on'" th:href="@{/caja/comisiones}">Comisiones</a>
                 <a th:classappend="${activo == 'reporte-citas'} ? 'on'" th:href="@{/agenda/reporte}">Citas de la semana</a>
+                <a th:if="${puedeAlmacen}" th:href="@{/almacen}">Bitácora de stock</a>
             </th:block>
             <th:block th:if="${navModulo == 'enfermeria'}">
                 <a class="on" th:href="@{/enfermeria}">Hoja de enfermeria</a>

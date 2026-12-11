@@ -18,7 +18,8 @@
 </div>
 <div class="fila" th:unless="${cita.cancelada()}">
     <a class="btn verde" th:href="${enlace}" target="_blank" rel="noopener">Avisar por WhatsApp</a>
-    <a class="btn" th:if="${puedeClinica}" th:href="@{/caja/cobrar(cita=${cita.id()})}">Cobrar</a>
+    <a class="btn" th:if="${puedeClinico}" th:href="@{/expedientes/{id}/historia(id=${cita.pacienteId()},cita=${cita.id()})}">Crear nota médica</a>
+    <a class="btn" th:if="${puedeClinica and cita.porCobrar()}" th:href="@{/caja/cobrar(cita=${cita.id()})}">Cobrar</a>
     <form th:unless="${cita.confirmada()}" th:action="@{/agenda/{id}/confirmar(id=${cita.id()})}" method="post"><button class="btn" type="submit">✓ Marcar como confirmada</button></form>
     <form th:action="@{/agenda/{id}/cancelar(id=${cita.id()})}" method="post" onsubmit="return confirm('¿Seguro que quieres cancelar esta cita?')"><button class="btn rojo" type="submit">Cancelar cita</button></form>
 </div>

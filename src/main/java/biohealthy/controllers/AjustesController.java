@@ -3,9 +3,15 @@ package biohealthy.controllers;
 import biohealthy.models.Dinero;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ClinicaDatabase;
+import biohealthy.services.StockDatabase;
+import biohealthy.services.StockDatabase.InsumoServicio;
+import biohealthy.models.Servicio;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,20 +23,85 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AjustesController {
+    public record FilaInsumo(long articuloId, long cantidad) {
+    }
+
+    public record ConfiguracionServicio(Servicio servicio, List<FilaInsumo> filas) {
+    }
+
     private final ClinicaDatabase clinica;
     private final AuthDatabase auth;
+    private final StockDatabase stock;
 
-    public AjustesController(ClinicaDatabase clinica, AuthDatabase auth) {
+    public AjustesController(ClinicaDatabase clinica, AuthDatabase auth, StockDatabase stock) {
         this.clinica = clinica;
         this.auth = auth;
+        this.stock = stock;
     }
 
     @GetMapping("/ajustes")
     public String ver(Model model) throws SQLException {
         model.addAttribute("servicios", clinica.todosServicios());
         model.addAttribute("medicos", clinica.todosMedicos());
+        model.addAttribute("articulos", stock.articulos());
+        model.addAttribute("configuracionesInsumos", configuracionesInsumos());
         model.addAttribute("activo", "ajustes");
         return "ajustes";
+    }
+
+    private List<ConfiguracionServicio> configuracionesInsumos() throws SQLException {
+        List<ConfiguracionServicio> lista = new ArrayList<>();
+        for (var servicio : clinica.todosServicios()) {
+            List<InsumoServicio> actuales = stock.insumosServicio(servicio.id());
+            List<FilaInsumo> filas = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                if (i < actuales.size()) {
+                    InsumoServicio actual = actuales.get(i);
+                    filas.add(new FilaInsumo(actual.articuloId(), actual.cantidad()));
+                } else {
+                    filas.add(new FilaInsumo(0, 0));
+                }
+            }
+            lista.add(new ConfiguracionServicio(servicio, filas));
+        }
+        return lista;
+    }
+
+    @PostMapping("/ajustes/servicios/{id}/insumos")
+    public String guardarInsumos(@PathVariable long id,
+            @RequestParam(name = "articulo", required = false) List<Long> articuloIds,
+            @RequestParam(name = "cantidad", required = false) List<Long> cantidades,
+            Authentication authentication, HttpServletRequest request, RedirectAttributes flash)
+            throws SQLException {
+        List<InsumoServicio> insumos = new ArrayList<>();
+        java.util.Set<Long> usados = new HashSet<>();
+        if (articuloIds == null || cantidades == null || articuloIds.size() != cantidades.size()) {
+            flash.addFlashAttribute("error", "Revisa los artículos y cantidades.");
+            return "redirect:/ajustes";
+        }
+        for (int i = 0; i < articuloIds.size(); i++) {
+            long articuloId = articuloIds.get(i);
+            long cantidad = cantidades.get(i);
+            if (articuloId <= 0 && cantidad <= 0) {
+                continue;
+            }
+            if (articuloId <= 0 || cantidad <= 0 || !usados.add(articuloId)) {
+                flash.addFlashAttribute("error", "Cada artículo debe aparecer una sola vez con cantidad mayor a cero.");
+                return "redirect:/ajustes";
+            }
+            String nombre = stock.articulos().stream().filter(a -> a.id() == articuloId)
+                    .map(StockDatabase.Articulo::nombre).findFirst().orElse(null);
+            if (nombre == null) {
+                flash.addFlashAttribute("error", "Selecciona artículos válidos.");
+                return "redirect:/ajustes";
+            }
+            insumos.add(new InsumoServicio(articuloId, nombre, cantidad, 0));
+        }
+        stock.guardarInsumosServicio(id, insumos);
+        auth.audit("INSUMOS_SERVICIO_GUARDADOS", authentication.getName(), request.getRemoteAddr(),
+                "servicio=" + id);
+        flash.addFlashAttribute("ok", "Insumos del tratamiento guardados.");
+        return "redirect:/ajustes";
     }
 
     private static long[] comision(String tipo, String valor) {

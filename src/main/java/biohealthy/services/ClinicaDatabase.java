@@ -75,12 +75,32 @@ public class ClinicaDatabase {
                     + "estado TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK(estado IN ('PENDIENTE','CONFIRMADA','CANCELADA')),"
                     + "notas TEXT NOT NULL DEFAULT '',"
                     + "creada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+            agregarFlujoCitas(c);
             s.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_citas_medico_hora ON citas(medico_id, fecha_hora) "
                     + "WHERE estado <> 'CANCELADA'");
             s.execute("CREATE INDEX IF NOT EXISTS ix_citas_fecha ON citas(fecha_hora)");
             s.execute("CREATE INDEX IF NOT EXISTS ix_pacientes_nombre ON pacientes(nombre COLLATE NOCASE)");
         }
         sembrar();
+    }
+
+    private void agregarFlujoCitas(Connection connection) throws SQLException {
+        boolean existe = false;
+        try (Statement statement = connection.createStatement();
+                ResultSet columns = statement.executeQuery("PRAGMA table_info(citas)")) {
+            while (columns.next()) {
+                existe |= "flujo_estado".equalsIgnoreCase(columns.getString("name"));
+            }
+        }
+        if (!existe) {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("ALTER TABLE citas ADD COLUMN flujo_estado TEXT NOT NULL DEFAULT 'PENDIENTE' "
+                        + "CHECK(flujo_estado IN ('PENDIENTE','CONFIRMADA','NOTA_LISTA','POR_PREPARAR',"
+                        + "'PREPARADO','POR_COBRAR','COBRADA','CANCELADA'))");
+                statement.execute("UPDATE citas SET flujo_estado=CASE WHEN estado='CANCELADA' THEN 'CANCELADA' "
+                        + "WHEN estado='CONFIRMADA' THEN 'CONFIRMADA' ELSE 'PENDIENTE' END");
+            }
+        }
     }
 
     private void agregarColumnasDeComision(Connection c) throws SQLException {
@@ -369,7 +389,7 @@ public class ClinicaDatabase {
 
     private static final String SELECT_CITAS = "SELECT c.id, c.paciente_id, p.nombre AS pnombre, p.telefono AS ptel, "
             + "c.medico_id, m.nombre AS mnombre, m.color AS mcolor, c.servicio_id, s.nombre AS snombre, "
-            + "c.fecha_hora, c.estado, c.notas FROM citas c "
+            + "c.fecha_hora, c.estado, c.flujo_estado, c.notas FROM citas c "
             + "JOIN pacientes p ON p.id=c.paciente_id JOIN medicos m ON m.id=c.medico_id "
             + "JOIN servicios s ON s.id=c.servicio_id ";
 
@@ -443,20 +463,56 @@ public class ClinicaDatabase {
         }
     }
 
-    public int cambiarEstado(long citaId, String estado) throws SQLException {
-        try (Connection c = connect(); PreparedStatement p = c.prepareStatement("UPDATE citas SET estado=? WHERE id=?")) {
+    public int cambiarEstado(long citaId, String estado, String flujoEstado) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(
+                "UPDATE citas SET estado=?,flujo_estado=? WHERE id=?")) {
             p.setString(1, estado);
-            p.setLong(2, citaId);
+            p.setString(2, flujoEstado);
+            p.setLong(3, citaId);
+            return p.executeUpdate();
+        }
+    }
+
+    private int cambiarFlujo(long citaId, String flujoEstado, String estado) throws SQLException {
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement(
+                "UPDATE citas SET estado=?,flujo_estado=? WHERE id=? AND estado<> 'CANCELADA'")) {
+            p.setString(1, estado);
+            p.setString(2, flujoEstado);
+            p.setLong(3, citaId);
             return p.executeUpdate();
         }
     }
 
     public int confirmarCita(long id) throws SQLException {
-        return cambiarEstado(id, "CONFIRMADA");
+        return cambiarEstado(id, "CONFIRMADA", "CONFIRMADA");
     }
 
     public int cancelarCita(long id) throws SQLException {
-        return cambiarEstado(id, "CANCELADA");
+        return cambiarEstado(id, "CANCELADA", "CANCELADA");
+    }
+
+    public int marcarNotaLista(long id) throws SQLException {
+        return cambiarFlujo(id, "NOTA_LISTA", "CONFIRMADA");
+    }
+
+    public int marcarPorPreparar(long id) throws SQLException {
+        return cambiarFlujo(id, "POR_PREPARAR", "CONFIRMADA");
+    }
+
+    public int marcarPreparado(long id) throws SQLException {
+        return cambiarFlujo(id, "PREPARADO", "CONFIRMADA");
+    }
+
+    public int iniciarTratamiento(long id) throws SQLException {
+        return cambiarFlujo(id, "PREPARADO", "CONFIRMADA");
+    }
+
+    public int marcarPorCobrar(long id) throws SQLException {
+        return cambiarFlujo(id, "POR_COBRAR", "CONFIRMADA");
+    }
+
+    public int marcarCobrada(long id) throws SQLException {
+        return cambiarFlujo(id, "COBRADA", "CONFIRMADA");
     }
 
     private static List<Cita> leerCitas(PreparedStatement p) throws SQLException {
@@ -473,6 +529,6 @@ public class ClinicaDatabase {
         return new Cita(r.getLong("id"), r.getLong("paciente_id"), r.getString("pnombre"), r.getString("ptel"),
                 r.getLong("medico_id"), r.getString("mnombre"), r.getString("mcolor"), r.getLong("servicio_id"),
                 r.getString("snombre"), LocalDateTime.parse(r.getString("fecha_hora")), r.getString("estado"),
-                r.getString("notas"));
+                r.getString("flujo_estado"), r.getString("notas"));
     }
 }

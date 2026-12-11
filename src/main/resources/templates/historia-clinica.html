@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Historia clínica')}"></head>
+<body>
+<div class="shell">
+<header th:replace="~{layout :: menu(${activo})}"></header>
+<main class="main">
+    <p><a th:href="@{/expedientes/{id}(id=${paciente.id()})}">Volver al expediente</a></p>
+    <h1>Historia clínica</h1>
+    <p class="sub" th:text="|Expediente ${paciente.expediente()} · ${paciente.nombre()}|"></p>
+    <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
+    <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+
+    <form class="tarjeta" th:action="@{/expedientes/{id}/historia(id=${paciente.id()})}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="cita" th:value="${cita}">
+        <h2>Nueva nota médica</h2>
+        <label>Formato</label>
+        <div class="opciones">
+            <label class="opcion"><input type="radio" name="tipo" value="HISTORIA_CLINICA" checked>
+                <span>Historia clínica<small>BH-F04</small></span></label>
+            <label class="opcion"><input type="radio" name="tipo" value="NOTA_EVOLUCION">
+                <span>Nota de evolución<small>BH-F05</small></span></label>
+        </div>
+        <div class="dos">
+            <div><label for="fecha">Fecha</label><input id="fecha" name="fecha" type="date" th:value="${fecha}" required></div>
+            <div><label for="hora">Hora</label><input id="hora" name="hora" type="time" th:value="${hora}" required></div>
+        </div>
+        <label for="motivoConsulta">Motivo de consulta</label>
+        <textarea id="motivoConsulta" name="motivoConsulta" rows="3" maxlength="2000"></textarea>
+        <label for="padecimientoActual">Padecimiento actual</label>
+        <textarea id="padecimientoActual" name="padecimientoActual" rows="4" maxlength="4000"></textarea>
+        <div class="dos">
+            <div><label for="antecedentes">Antecedentes</label><textarea id="antecedentes" name="antecedentes" rows="4" maxlength="4000"></textarea></div>
+            <div><label for="alergias">Alergias</label><textarea id="alergias" name="alergias" rows="4" maxlength="2000"></textarea></div>
+        </div>
+        <label for="medicamentos">Medicamentos actuales</label>
+        <textarea id="medicamentos" name="medicamentos" rows="3" maxlength="3000"></textarea>
+        <label for="exploracion">Exploración física</label>
+        <textarea id="exploracion" name="exploracion" rows="4" maxlength="4000"></textarea>
+        <label for="signosVitales">Signos vitales</label>
+        <textarea id="signosVitales" name="signosVitales" rows="2" maxlength="1000"></textarea>
+        <label for="diagnostico">Diagnóstico</label>
+        <textarea id="diagnostico" name="diagnostico" rows="3" maxlength="3000"></textarea>
+        <label for="plan">Plan y tratamiento</label>
+        <textarea id="plan" name="plan" rows="4" maxlength="4000"></textarea>
+        <label for="evolucion">Evolución / respuesta al tratamiento</label>
+        <textarea id="evolucion" name="evolucion" rows="4" maxlength="4000"></textarea>
+        <label for="respuestaTratamiento">Respuesta al tratamiento</label>
+        <textarea id="respuestaTratamiento" name="respuestaTratamiento" rows="3" maxlength="3000"></textarea>
+        <label for="proximaRevision">Próxima revisión</label>
+        <input id="proximaRevision" name="proximaRevision" type="date">
+        <button class="btn" type="submit">Guardar nota médica</button>
+    </form>
+
+    <div class="tarjeta">
+        <h2>Notas registradas</h2>
+        <div class="vacio" th:if="${#lists.isEmpty(notas)}">No hay notas clínicas.</div>
+        <article th:each="nota : ${notas}" class="nota-clinica" style="border-top:1px solid var(--linea);padding:18px 0">
+            <div class="fila" style="justify-content:space-between">
+                <b th:text="${nota.tipoTexto()}"></b><small th:text="|${nota.fechaHora()} · ${nota.usuario()}|"></small>
+            </div>
+            <div th:if="${!nota.dato('motivoConsulta').isEmpty()}"><b>Motivo:</b> <span th:text="${nota.dato('motivoConsulta')}"></span></div>
+            <div th:if="${!nota.dato('padecimientoActual').isEmpty()}"><b>Padecimiento actual:</b> <span th:text="${nota.dato('padecimientoActual')}"></span></div>
+            <div th:if="${!nota.dato('diagnostico').isEmpty()}"><b>Diagnóstico:</b> <span th:text="${nota.dato('diagnostico')}"></span></div>
+            <div th:if="${!nota.dato('plan').isEmpty()}"><b>Plan:</b> <span th:text="${nota.dato('plan')}"></span></div>
+            <div th:if="${!nota.dato('evolucion').isEmpty()}"><b>Evolución:</b> <span th:text="${nota.dato('evolucion')}"></span></div>
+            <div th:if="${!nota.dato('respuestaTratamiento').isEmpty()}"><b>Respuesta:</b> <span th:text="${nota.dato('respuestaTratamiento')}"></span></div>
+        </article>
+    </div>
+</main>
+</div>
+</body>
+</html>

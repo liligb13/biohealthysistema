@@ -3,6 +3,7 @@ package biohealthy.controllers;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.EnfermeriaDatabase;
+import biohealthy.services.HistoriaClinicaDatabase;
 import biohealthy.models.Paciente;
 import java.sql.SQLException;
 import org.springframework.stereotype.Controller;
@@ -16,11 +17,14 @@ public class PanelController {
     private final AuthDatabase authDatabase;
     private final ClinicaDatabase clinica;
     private final EnfermeriaDatabase enfermeria;
+    private final HistoriaClinicaDatabase historia;
 
-    public PanelController(AuthDatabase authDatabase, ClinicaDatabase clinica, EnfermeriaDatabase enfermeria) {
+    public PanelController(AuthDatabase authDatabase, ClinicaDatabase clinica, EnfermeriaDatabase enfermeria,
+            HistoriaClinicaDatabase historia) {
         this.authDatabase = authDatabase;
         this.clinica = clinica;
         this.enfermeria = enfermeria;
+        this.historia = historia;
     }
 
     @GetMapping("/admin/auditoria")
@@ -49,6 +53,7 @@ public class PanelController {
         model.addAttribute("paciente", paciente);
         model.addAttribute("citas", clinica.citasDePaciente(id));
         model.addAttribute("hojas", enfermeria.recientes(id, 100));
+        model.addAttribute("notasClinicas", historia.recientes(id, 100));
         model.addAttribute("activo", "expedientes");
         return "expediente";
     }

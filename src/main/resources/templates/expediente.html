@@ -12,7 +12,24 @@
             <div><h1 th:text="${paciente.nombre()}" style="margin:0"></h1>
                 <span class="etq ok" th:text="|Expediente ${paciente.expediente()}|"></span></div>
         </div>
-        <a class="btn sec" th:href="@{/enfermeria(paciente=${paciente.id()})}">Ver hoja de enfermería</a>
+        <div class="fila">
+            <a class="btn sec" th:if="${puedeClinico}" th:href="@{/expedientes/{id}/historia(id=${paciente.id()})}">Historia clínica</a>
+            <a class="btn sec" th:href="@{/enfermeria(paciente=${paciente.id()})}">Ver hoja de enfermería</a>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <h2>Notas clínicas</h2>
+        <div class="vacio" th:if="${#lists.isEmpty(notasClinicas)}">No hay notas clínicas registradas.</div>
+        <table class="t" th:unless="${#lists.isEmpty(notasClinicas)}">
+            <tr><th>Fecha</th><th>Formato</th><th>Resumen</th><th>Médico</th></tr>
+            <tr th:each="n : ${notasClinicas}">
+                <td th:text="${n.fechaHora()}"></td>
+                <td th:text="${n.tipoTexto()}"></td>
+                <td th:text="${!n.dato('diagnostico').isEmpty()} ? ${n.dato('diagnostico')} : ${n.dato('evolucion')}"></td>
+                <td th:text="${n.usuario()}"></td>
+            </tr>
+        </table>
     </div>
 
     <div class="tarjeta">

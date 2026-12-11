@@ -3,6 +3,7 @@ import biohealthy.services.AuthDatabase;
 import biohealthy.services.CajaDatabase;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.EnfermeriaDatabase;
+import biohealthy.services.HistoriaClinicaDatabase;
 import biohealthy.services.StockDatabase;
 import biohealthy.services.RecetaDatabase;
 import java.awt.Desktop;
@@ -65,6 +66,11 @@ public class WebLoginApplication {
     @Bean
     EnfermeriaDatabase enfermeriaDatabase(ClinicaDatabase clinicaDatabase) throws SQLException {
         return new EnfermeriaDatabase(clinicaDatabase);
+    }
+
+    @Bean
+    HistoriaClinicaDatabase historiaClinicaDatabase(ClinicaDatabase clinicaDatabase) throws SQLException {
+        return new HistoriaClinicaDatabase(clinicaDatabase);
     }
 
     @Bean

@@ -13,6 +13,7 @@ import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.Cobros;
 import biohealthy.services.Corte;
 import biohealthy.services.ReportExport;
+import biohealthy.services.ReportExport.ExcelSheet;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -61,7 +62,7 @@ public class CajaController {
         Set<Long> cobradas = caja.citasCobradas();
         List<Cita> porCobrar = new ArrayList<>();
         for (Cita cita : clinica.citasDelDia(d)) {
-            if (!cobradas.contains(cita.id())) {
+            if (cita.porCobrar() && !cobradas.contains(cita.id())) {
                 porCobrar.add(cita);
             }
         }
@@ -86,6 +87,9 @@ public class CajaController {
             return "redirect:/caja";
         }
         Cita laCita = cita > 0 ? clinica.buscarCita(cita).orElse(null) : null;
+        if (laCita != null && !laCita.porCobrar()) {
+            return "redirect:/caja";
+        }
         if (laCita != null) {
             if (caja.citasCobradas().contains(laCita.id())) {
                 return "redirect:/caja";
@@ -131,6 +135,10 @@ public class CajaController {
             return "redirect:/caja";
         }
         Cita laCita = cita > 0 ? clinica.buscarCita(cita).orElse(null) : null;
+        if (laCita != null && !laCita.porCobrar()) {
+            flash.addFlashAttribute("error", "La cita todavía no está lista para cobro.");
+            return "redirect:/caja";
+        }
         Set<Long> elegidos = new HashSet<>(servicioIds == null ? List.of() : servicioIds);
         Set<Long> cortesias = new HashSet<>(cortesiaIds == null ? List.of() : cortesiaIds);
         cortesias.retainAll(elegidos);
@@ -168,6 +176,9 @@ public class CajaController {
             }
             auth.audit("COBRO_REGISTRADO", a.getName(), request.getRemoteAddr(),
                     "cobro " + id + " total=" + calculo.total());
+            if (laCita != null) {
+                clinica.marcarCobrada(laCita.id());
+            }
             flash.addFlashAttribute("ok", "Cobro registrado: " + Dinero.texto(calculo.total()) + " de " + p.nombre() + ".");
             return "redirect:/caja";
         }
@@ -200,8 +211,58 @@ public class CajaController {
     public ResponseEntity<byte[]> corteExcel(@RequestParam(required = false) String dia)
             throws SQLException, IOException {
         LocalDate d = fecha(dia, Clinica.hoy());
-        return ReportExport.excel("corte-" + d, "Corte del día " + d, columnasCobros(),
-                filasCobros(caja.cobrosEntre(d, d.plusDays(1), 0)));
+        List<Cobro> cobros = caja.cobrosEntre(d, d.plusDays(1), 0);
+        Corte corte = Corte.de(cobros);
+        List<ExcelSheet> sheets = List.of(
+                new ExcelSheet("Resumen", List.of("Concepto", "Cobros", "Importe"),
+                        List.of(
+                                List.of("Total", corte.cobros(), corte.total() / 100.0),
+                                List.of("Efectivo", corte.cobrosEfectivo(), corte.efectivoSimple() / 100.0),
+                                List.of("Tarjeta", corte.cobrosTarjeta(), corte.tarjetaSimple() / 100.0),
+                                List.of("Combinado", corte.cobrosCombinados(), corte.efectivoCombinado() / 100.0),
+                                List.of("Comisiones", "", corte.comisiones() / 100.0),
+                                List.of("Parte clínica", "", corte.clinica() / 100.0))),
+                new ExcelSheet("Por forma de pago", List.of("Forma", "Cobros", "Efectivo", "Tarjeta", "Total"),
+                        List.of(
+                                List.of("Efectivo", corte.cobrosEfectivo(), corte.efectivoSimple() / 100.0,
+                                        0.0, corte.efectivoSimple() / 100.0),
+                                List.of("Tarjeta", corte.cobrosTarjeta(), 0.0,
+                                        corte.tarjetaSimple() / 100.0, corte.tarjetaSimple() / 100.0),
+                                List.of("Combinado", corte.cobrosCombinados(),
+                                        corte.efectivoCombinado() / 100.0, corte.tarjetaCombinada() / 100.0,
+                                        (corte.efectivoCombinado() + corte.tarjetaCombinada()) / 100.0),
+                                List.of("TOTAL", "=SUM(B4:B6)", "=SUM(C4:C6)", "=SUM(D4:D6)", "=SUM(E4:E6)"))),
+                new ExcelSheet("Por médico", List.of("Médico", "Cobros", "Ingreso", "Comisión", "Parte clínica"),
+                        porMedicoExcel(corte)),
+                new ExcelSheet("Detalle", columnasCobros(), filasCobrosNumericos(cobros)));
+        return ReportExport.excel("corte-" + d, "Corte del día " + d, sheets);
+    }
+
+    private static List<List<Object>> porMedicoExcel(Corte corte) {
+        List<List<Object>> rows = new ArrayList<>();
+        for (Corte.Linea linea : corte.porMedico()) {
+            rows.add(List.of(linea.medico(), linea.cobros(), linea.ingreso() / 100.0,
+                    linea.comision() / 100.0, linea.clinica() / 100.0));
+        }
+        rows.add(List.of("TOTAL", "=SUM(B4:B" + (corte.porMedico().size() + 3) + ")",
+                "=SUM(C4:C" + (corte.porMedico().size() + 3) + ")",
+                "=SUM(D4:D" + (corte.porMedico().size() + 3) + ")",
+                "=SUM(E4:E" + (corte.porMedico().size() + 3) + ")"));
+        return rows;
+    }
+
+    private static List<List<Object>> filasCobrosNumericos(List<Cobro> cobros) {
+        List<List<Object>> rows = new ArrayList<>();
+        for (Cobro cobro : cobros) {
+            rows.add(List.of(cobro.fechaHora().toLocalDate().toString(),
+                    cobro.fechaHora().toLocalTime().withNano(0).toString(), cobro.pacienteNombre(),
+                    cobro.medicoNombre(), cobro.servicios(), cobro.totalCentavos() / 100.0,
+                    cobro.efectivoCentavos() / 100.0, cobro.tarjetaCentavos() / 100.0,
+                    cobro.comisionCentavos() / 100.0,
+                    (cobro.totalCentavos() - cobro.comisionCentavos()) / 100.0,
+                    cobro.cobradoPor()));
+        }
+        return rows;
     }
 
     @GetMapping("/caja/corte.pdf")

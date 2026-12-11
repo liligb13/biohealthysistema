@@ -38,7 +38,7 @@
         <td th:each="d : ${dias}" th:classappend="${d == hoy} ? 'hoycol'" th:with="clave=${d.toString() + 'T' + h.toString()}">
             <th:block th:if="${horasPorDia[d.toString()].contains(h)}">
                 <a class="ev" th:each="c : ${mapa.get(clave)}" th:classappend="${c.confirmada()} ? '' : 'pend'" th:style="|--c:${c.medicoColor()}|" th:href="@{/agenda/{id}(id=${c.id()})}">
-                    <b th:text="${c.pacienteNombre()}"></b><span th:text="|${c.servicioNombre()}${c.confirmada() ? ' ✓' : ''}|"></span></a>
+                    <b th:text="${c.pacienteNombre()}"></b><span th:text="|${c.servicioNombre()} · ${c.estadoTexto()}|"></span></a>
                 <a class="libre" th:if="${mapa.get(clave) == null}" th:href="@{/agenda/nueva(fecha=${d},hora=${h},medico=${medicoSel})}" title="Agendar aquí">+</a>
             </th:block>
         </td>

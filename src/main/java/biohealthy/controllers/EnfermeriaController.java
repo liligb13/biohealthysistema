@@ -4,6 +4,8 @@ import biohealthy.models.Paciente;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.EnfermeriaDatabase;
+import biohealthy.services.StockDatabase;
+import biohealthy.models.Cita;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -57,36 +59,74 @@ public class EnfermeriaController {
     private final ClinicaDatabase clinica;
     private final EnfermeriaDatabase enfermeria;
     private final AuthDatabase auth;
+    private final StockDatabase stock;
 
-    public EnfermeriaController(ClinicaDatabase clinica, EnfermeriaDatabase enfermeria, AuthDatabase auth) {
+    public EnfermeriaController(ClinicaDatabase clinica, EnfermeriaDatabase enfermeria, AuthDatabase auth,
+            StockDatabase stock) {
         this.clinica = clinica;
         this.enfermeria = enfermeria;
         this.auth = auth;
+        this.stock = stock;
     }
 
     @GetMapping("/enfermeria")
-    public String inicio(@RequestParam(defaultValue = "") String q,
-            @RequestParam(defaultValue = "0") long paciente, Authentication authentication, Model model)
+    public String inicio(@RequestParam(defaultValue = "0") long cita,
+            Authentication authentication, Model model)
             throws SQLException {
-        model.addAttribute("pacientes", clinica.listarPacientes(q, 30));
-        model.addAttribute("pacienteSel", paciente);
-        model.addAttribute("registros", enfermeria.recientes(paciente, 100));
-        model.addAttribute("q", q);
+        List<Cita> citas = clinica.citasDelDia(biohealthy.models.Clinica.hoy());
+        model.addAttribute("porPreparar", citas.stream().filter(Cita::porPreparar).toList());
+        model.addAttribute("enTratamiento", citas.stream().filter(Cita::preparado).toList());
+        model.addAttribute("porCobrar", citas.stream().filter(Cita::porCobrar).toList());
+        Cita seleccionada = cita > 0 ? clinica.buscarCita(cita).orElse(null) : null;
+        model.addAttribute("citaSel", seleccionada);
+        if (seleccionada != null) {
+            List<StockDatabase.InsumoServicio> insumos = stock.insumosServicio(seleccionada.servicioId());
+            model.addAttribute("insumos", insumos);
+            model.addAttribute("cantidadesInsumos", cantidadesInsumos(insumos));
+            model.addAttribute("camposInsumos", camposInsumos(insumos));
+            model.addAttribute("registros", enfermeria.recientes(seleccionada.pacienteId(), 100));
+            model.addAttribute("tipo", tipoFormato(seleccionada.servicioNombre()));
+        }
         model.addAttribute("fecha", LocalDate.now(biohealthy.models.Clinica.ZONA));
         model.addAttribute("hora", LocalTime.now(biohealthy.models.Clinica.ZONA).withSecond(0).withNano(0));
-        model.addAttribute("tipo", "SIGNOS_VITALES");
         model.addAttribute("puedeRegistrar", authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals(biohealthy.models.Permission.REGISTRAR_ENFERMERIA.name())));
         model.addAttribute("activo", "enfermeria");
         return "enfermeria";
     }
 
+    @PostMapping("/enfermeria/iniciar")
+    public String iniciar(@RequestParam long cita, Authentication authentication,
+            HttpServletRequest request, RedirectAttributes flash) throws SQLException {
+        if (clinica.iniciarTratamiento(cita) == 1) {
+            auth.audit("TRATAMIENTO_INICIADO", authentication.getName(), request.getRemoteAddr(),
+                    "cita=" + cita);
+            flash.addFlashAttribute("ok", "Tratamiento iniciado.");
+        } else {
+            flash.addFlashAttribute("error", "La cita ya no está por preparar.");
+        }
+        return "redirect:/enfermeria?cita=" + cita;
+    }
+
     @PostMapping("/enfermeria")
-    public String registrar(@RequestParam Map<String, String> parametros,
+    public String registrar(@RequestParam long cita, @RequestParam Map<String, String> parametros,
             Authentication authentication, HttpServletRequest request, RedirectAttributes flash) throws SQLException {
+        Cita seleccionada = clinica.buscarCita(cita).orElse(null);
+        if (seleccionada == null || (!seleccionada.porPreparar() && !seleccionada.preparado())) {
+            flash.addFlashAttribute("error", "La cita ya no está disponible para preparación.");
+            return "redirect:/enfermeria";
+        }
+        long paciente = seleccionada.pacienteId();
+        String tipo = tipoFormato(seleccionada.servicioNombre());
         List<String> errores = new ArrayList<>();
-        long paciente = parseLong(parametros.get("paciente"), errores);
-        String tipo = parametros.getOrDefault("tipo", "");
+        List<StockDatabase.InsumoServicio> ajustes = insumos(parametros, seleccionada.servicioId(), errores);
+        if (ajustes.isEmpty()) {
+            if (errores.isEmpty()) {
+                errores.add("Captura las cantidades utilizadas.");
+            }
+            flash.addFlashAttribute("error", String.join(" ", errores));
+            return "redirect:/enfermeria?cita=" + cita;
+        }
         String fecha = parametros.getOrDefault("fecha", "");
         String hora = parametros.getOrDefault("hora", "");
         Paciente seleccionado = clinica.buscarPaciente(paciente).orElse(null);
@@ -102,15 +142,116 @@ public class EnfermeriaController {
         validarRangos(datos, errores);
         if (!errores.isEmpty()) {
             flash.addFlashAttribute("error", String.join(" ", errores));
-            return "redirect:/enfermeria?paciente=" + paciente;
+            return "redirect:/enfermeria?cita=" + cita;
         }
         datos.put("tratamiento", tratamientoPara(tipo, datos));
+        try {
+            if (!stock.prepararCita(cita, ajustes, authentication.getName(),
+                    LocalDateTime.now(biohealthy.models.Clinica.ZONA))) {
+                flash.addFlashAttribute("error", "La cita ya no está por preparar.");
+                return "redirect:/enfermeria";
+            }
+        } catch (IllegalArgumentException exception) {
+            flash.addFlashAttribute("error", exception.getMessage());
+            return "redirect:/enfermeria?cita=" + cita;
+        }
         long id = enfermeria.registrar(paciente, LocalDateTime.of(dia, horaRegistro), tipo, datos,
                 authentication.getName());
         auth.audit("HOJA_ENFERMERIA_CREADA", authentication.getName(), request.getRemoteAddr(),
                 "hoja " + id + " paciente=" + paciente);
         flash.addFlashAttribute("ok", "Registro de enfermería guardado.");
-        return "redirect:/enfermeria?paciente=" + paciente;
+        return "redirect:/enfermeria?cita=" + cita;
+    }
+
+    private List<StockDatabase.InsumoServicio> insumos(Map<String, String> parametros, long servicioId,
+            List<String> errores) throws SQLException {
+        List<StockDatabase.InsumoServicio> ajustes = new ArrayList<>();
+        for (StockDatabase.InsumoServicio configurado : stock.insumosServicio(servicioId)) {
+            String valor = parametros.getOrDefault("insumo_" + configurado.articuloId(), "").trim();
+            if (valor.isBlank()) {
+                continue;
+            }
+            try {
+                long cantidad = Long.parseLong(valor);
+                if (cantidad > 0) {
+                    ajustes.add(new StockDatabase.InsumoServicio(configurado.articuloId(),
+                            configurado.articulo(), cantidad, configurado.existencia()));
+                }
+            } catch (NumberFormatException exception) {
+                errores.add("La cantidad de " + configurado.articulo() + " debe ser un número.");
+            }
+        }
+        return ajustes;
+    }
+
+    private static String tipoFormato(String servicio) {
+        String nombre = servicio == null ? "" : servicio.toLowerCase();
+        if (nombre.contains("ozono menor")) {
+            return "OZONO_MENOR";
+        }
+        if (nombre.contains("ozono mayor")) {
+            return "OZONO_MAYOR";
+        }
+        if (nombre.contains("consulta")) {
+            return "HOJA_ENFERMERIA";
+        }
+        return "SIGNOS_VITALES";
+    }
+
+    private static Map<String, String> cantidadesInsumos(List<StockDatabase.InsumoServicio> insumos) {
+        Map<String, String> cantidades = new LinkedHashMap<>();
+        for (StockDatabase.InsumoServicio insumo : insumos) {
+            String clave = campoInsumo(insumo.articulo());
+            if (!clave.isEmpty()) {
+                cantidades.put(clave, Long.toString(insumo.cantidad()));
+            }
+        }
+        return cantidades;
+    }
+
+    private static Map<Long, String> camposInsumos(List<StockDatabase.InsumoServicio> insumos) {
+        Map<Long, String> campos = new LinkedHashMap<>();
+        for (StockDatabase.InsumoServicio insumo : insumos) {
+            String clave = campoInsumo(insumo.articulo());
+            if (!clave.isEmpty()) {
+                campos.put(insumo.articuloId(), clave);
+            }
+        }
+        return campos;
+    }
+
+    private static String campoInsumo(String articulo) {
+        String nombre = articulo.toLowerCase(java.util.Locale.ROOT);
+        return switch (nombre) {
+                case String value when value.contains("sol. hartmann") || value.contains("hartmann") ->
+                        "solucionHartmann";
+                case String value when value.contains("equipo vidrio") -> "equipoVidrio";
+                case String value when value.contains("equipo") -> "equipo";
+                case String value when value.contains("mariposa") && value.contains("21") -> "mariposa21g";
+                case String value when value.contains("mariposa") && value.contains("19") -> "mariposa19g";
+                case String value when value.contains("mariposa") && value.contains("24") -> "mariposa24g";
+                case String value when value.contains("mariposa") && value.contains("22") -> "mariposa22g";
+                case String value when value.contains("catéter") && value.contains("21")
+                        || value.contains("cateter") && value.contains("21") -> "cateter21g";
+                case String value when value.contains("catéter") && value.contains("19")
+                        || value.contains("cateter") && value.contains("19") -> "cateter19g";
+                case String value when value.contains("catéter") && value.contains("24")
+                        || value.contains("cateter") && value.contains("24") -> "cateter24g";
+                case String value when value.contains("catéter") && value.contains("22")
+                        || value.contains("cateter") && value.contains("22") -> "cateter22g";
+                case String value when value.contains("jeringa") && value.contains("5") -> "jeringa5ml";
+                case String value when value.contains("jeringa") && value.contains("20") -> "jeringa20ml";
+                case String value when value.contains("jeringa") && value.contains("50") -> "jeringa50ml";
+                case String value when value.contains("aguja") && value.contains("20") -> "aguja20g";
+                case String value when value.contains("mvi") -> "mlMVI";
+                case String value when value.contains("mineral") -> "minerales";
+                case String value when value.contains("bicarbonato") && value.contains("amp") -> "ampBicarbonato";
+                case String value when value.contains("bicarbonato") -> "mlBicarbonato";
+                case String value when value.contains("cz") || value.contains("nv") -> "czNv";
+                case String value when value.contains("línea") || value.contains("linea") -> "lineaTransferencia";
+                case String value when value.contains("filtro") -> "filtro";
+                default -> "";
+            };
     }
 
     private static Map<String, String> datosFormato(String tipo, Map<String, String> parametros,
