@@ -1,5 +1,6 @@
 package biohealthy.services;
 
+import biohealthy.models.Roles;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,6 +69,7 @@ public final class AuthDatabase {
                     + "last_totp_step INTEGER NOT NULL DEFAULT -1 CHECK(last_totp_step >= -1),"
                     + "enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),"
                     + "totp_confirmed INTEGER NOT NULL DEFAULT 1 CHECK(totp_confirmed IN (0,1)),"
+                    + "password_must_change INTEGER NOT NULL DEFAULT 0 CHECK(password_must_change IN (0,1)),"
                     + "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
             statement.execute("CREATE TABLE IF NOT EXISTS login_attempts ("
                     + "identifier_hash TEXT PRIMARY KEY,"
@@ -81,6 +83,7 @@ public final class AuthDatabase {
                     + "ip TEXT NOT NULL,"
                     + "detail TEXT NOT NULL DEFAULT '')");
             addTotpConfirmedColumnIfMissing(connection);
+            addPasswordMustChangeColumnIfMissing(connection);
             migrateUserTypes(connection);
             migratePlainTotpSecrets(connection);
         }
@@ -98,6 +101,22 @@ public final class AuthDatabase {
             try (Statement statement = connection.createStatement()) {
                 statement.execute("ALTER TABLE users ADD COLUMN totp_confirmed INTEGER NOT NULL DEFAULT 1 "
                         + "CHECK(totp_confirmed IN (0,1))");
+            }
+        }
+    }
+
+    private void addPasswordMustChangeColumnIfMissing(Connection connection) throws SQLException {
+        boolean exists = false;
+        try (Statement statement = connection.createStatement();
+                ResultSet columns = statement.executeQuery("PRAGMA table_info(users)")) {
+            while (columns.next()) {
+                exists |= "password_must_change".equalsIgnoreCase(columns.getString("name"));
+            }
+        }
+        if (!exists) {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("ALTER TABLE users ADD COLUMN password_must_change INTEGER NOT NULL DEFAULT 0 "
+                        + "CHECK(password_must_change IN (0,1))");
             }
         }
     }
@@ -128,11 +147,13 @@ public final class AuthDatabase {
                         + "last_totp_step INTEGER NOT NULL DEFAULT -1 CHECK(last_totp_step >= -1),"
                         + "enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),"
                         + "totp_confirmed INTEGER NOT NULL DEFAULT 1 CHECK(totp_confirmed IN (0,1)),"
+                        + "password_must_change INTEGER NOT NULL DEFAULT 0 CHECK(password_must_change IN (0,1)),"
                         + "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
                 statement.execute("INSERT INTO users_new (id,username,email,user_type,password_hash,password_salt,"
-                        + "totp_secret,last_totp_step,enabled,totp_confirmed,created_at) "
+                        + "totp_secret,last_totp_step,enabled,totp_confirmed,password_must_change,created_at) "
                         + "SELECT id,username,email,CASE user_type WHEN 'RECEPCION' THEN 'RESPONSABLE' ELSE user_type END,"
-                        + "password_hash,password_salt,totp_secret,last_totp_step,enabled,totp_confirmed,created_at "
+                        + "password_hash,password_salt,totp_secret,last_totp_step,enabled,totp_confirmed,"
+                        + "CASE WHEN password_must_change IS NULL THEN 0 ELSE password_must_change END,created_at "
                         + "FROM users");
                 statement.execute("DROP TABLE users");
                 statement.execute("ALTER TABLE users_new RENAME TO users");
@@ -242,8 +263,8 @@ public final class AuthDatabase {
             hash = hashPassword(password, salt);
 
             String sql = "INSERT INTO users "
-                    + "(username,email,user_type,password_hash,password_salt,totp_secret,totp_confirmed) "
-                    + "VALUES (?,?,?,?,?,?,0)";
+                    + "(username,email,user_type,password_hash,password_salt,totp_secret,totp_confirmed,password_must_change) "
+                    + "VALUES (?,?,?,?,?,?,0,1)";
             try (Connection connection = connect(); PreparedStatement insert = connection.prepareStatement(sql)) {
                 insert.setString(1, username.trim());
                 insert.setString(2, email.trim().toLowerCase(Locale.ROOT));
@@ -266,7 +287,8 @@ public final class AuthDatabase {
         }
     }
 
-    public record PendingUser(long id, String username, String userType) implements java.io.Serializable {
+    public record PendingUser(long id, String username, String userType, boolean passwordMustChange)
+            implements java.io.Serializable {
     }
 
     public record PasswordCheck(Result result, PendingUser user) {
@@ -284,7 +306,7 @@ public final class AuthDatabase {
                     return new PasswordCheck(Result.LOCKED, null);
                 }
 
-                String sql = "SELECT id,username,user_type,password_hash,password_salt,enabled "
+                String sql = "SELECT id,username,user_type,password_hash,password_salt,enabled,password_must_change "
                         + "FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE";
                 byte[] storedHash = null;
                 byte[] salt = null;
@@ -296,7 +318,7 @@ public final class AuthDatabase {
                     try (ResultSet result = query.executeQuery()) {
                         if (result.next()) {
                             user = new PendingUser(result.getLong("id"), result.getString("username"),
-                                    result.getString("user_type"));
+                                    result.getString("user_type"), result.getInt("password_must_change") == 1);
                             storedHash = result.getBytes("password_hash");
                             salt = result.getBytes("password_salt");
                             enabled = result.getInt("enabled") == 1;
@@ -436,6 +458,7 @@ public final class AuthDatabase {
                 update.setString(3, identifier.trim());
                 changed = update.executeUpdate() == 1;
             }
+
             if (changed) {
                 try (PreparedStatement find = connection.prepareStatement(
                         "SELECT id FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE")) {
@@ -450,6 +473,74 @@ public final class AuthDatabase {
             }
             audit(changed ? "TOTP_RESET" : "TOTP_RESET_NOT_FOUND", identifier.trim(), "consola", "");
             return changed ? secret : null;
+        }
+    }
+
+    public void resetPassword(long id, char[] password) throws SQLException {
+        byte[] salt = new byte[SALT_BYTES];
+        byte[] hash = null;
+        try {
+            validatePassword(password);
+            RANDOM.nextBytes(salt);
+            hash = hashPassword(password, salt);
+            try (Connection connection = connect();
+                    PreparedStatement update = connection.prepareStatement(
+                            "UPDATE users SET password_hash=?,password_salt=?,password_must_change=1 WHERE id=?")) {
+                update.setBytes(1, hash);
+                update.setBytes(2, salt);
+                update.setLong(3, id);
+                if (update.executeUpdate() != 1) {
+                    throw new SQLException("La cuenta no existe.");
+                }
+            }
+            clearLoginAttempts(id);
+        } finally {
+            Arrays.fill(password, '\0');
+            if (hash != null) {
+                Arrays.fill(hash, (byte) 0);
+            }
+            Arrays.fill(salt, (byte) 0);
+        }
+    }
+
+    public void changePassword(long id, char[] password) throws SQLException {
+        byte[] salt = new byte[SALT_BYTES];
+        byte[] hash = null;
+        try {
+            validatePassword(password);
+            RANDOM.nextBytes(salt);
+            hash = hashPassword(password, salt);
+            try (Connection connection = connect();
+                    PreparedStatement update = connection.prepareStatement(
+                            "UPDATE users SET password_hash=?,password_salt=?,password_must_change=0 WHERE id=?")) {
+                update.setBytes(1, hash);
+                update.setBytes(2, salt);
+                update.setLong(3, id);
+                if (update.executeUpdate() != 1) {
+                    throw new SQLException("La cuenta no existe.");
+                }
+            }
+            clearLoginAttempts(id);
+        } finally {
+            Arrays.fill(password, '\0');
+            if (hash != null) {
+                Arrays.fill(hash, (byte) 0);
+            }
+            Arrays.fill(salt, (byte) 0);
+        }
+    }
+
+    private void clearLoginAttempts(long id) throws SQLException {
+        try (Connection connection = connect();
+                PreparedStatement query = connection.prepareStatement(
+                        "SELECT username,email FROM users WHERE id=?")) {
+            query.setLong(1, id);
+            try (ResultSet result = query.executeQuery()) {
+                if (result.next()) {
+                    clearAttempts(connection, sha256Hex(normalizeIdentifier(result.getString("username"))));
+                    clearAttempts(connection, sha256Hex(normalizeIdentifier(result.getString("email"))));
+                }
+            }
         }
     }
 
@@ -476,9 +567,13 @@ public final class AuthDatabase {
                 || !email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
             throw new IllegalArgumentException("El correo no tiene un formato válido.");
         }
-        if (!Arrays.asList("ADMIN", "RESPONSABLE", "MEDICO", "ENFERMERA").contains(role)) {
+        if (!Roles.isValid(role)) {
             throw new IllegalArgumentException("Tipo de usuario no válido.");
         }
+        validatePassword(password);
+    }
+
+    private static void validatePassword(char[] password) {
         if (!isValidPassword(password)) {
             throw new IllegalArgumentException(
                     "La contraseña debe tener entre 8 y 16 caracteres, mayúscula, número y carácter especial.");

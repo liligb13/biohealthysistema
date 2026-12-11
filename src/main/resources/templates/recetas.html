@@ -6,7 +6,6 @@
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main">
     <h1>Recetas médicas</h1>
-    <p class="sub">Captura los datos clínicos y genera el formato imprimible para la firma del médico.</p>
     <div class="aviso mal" th:if="${!#lists.isEmpty(errores)}"><b>Revisa esto:</b><ul><li th:each="e : ${errores}" th:text="${e}"></li></ul></div>
     <form class="tarjeta" th:action="@{/expedientes/recetas}" method="post">
         <h2>Datos de la receta</h2>
@@ -18,9 +17,9 @@
                         th:data-nacimiento="${p.nacimiento()}" th:selected="${pacienteSel == p.id()}"></option>
                 </select>
             </div>
-            <div><label for="medico">Médico responsable</label>
+            <div><label for="medico">Medico responsable</label>
                 <select id="medico" name="medico" required>
-                    <option value="">Selecciona un médico</option>
+                    <option value="">Selecciona un medico</option>
                     <option th:each="m : ${medicos}" th:value="${m.id()}"
                         th:text="|${m.nombre()} · Cédula ${m.cedula()}|" th:selected="${medicoSel == m.id()}"></option>
                 </select>
@@ -67,7 +66,7 @@
         <h2>Recetas recientes</h2>
         <div class="vacio" th:if="${#lists.isEmpty(recetas)}">Todavía no hay recetas registradas.</div>
         <table class="t" th:unless="${#lists.isEmpty(recetas)}">
-            <tr><th>Fecha</th><th>Paciente</th><th>Médico</th><th>Acción</th></tr>
+            <tr><th>Fecha</th><th>Paciente</th><th>Medico</th><th>Acción</th></tr>
             <tr th:each="r : ${recetas}">
                 <td th:text="${r.fecha()}"></td><td th:text="${r.pacienteNombre()}"></td><td th:text="${r.medicoNombre()}"></td>
                 <td><a th:href="@{/expedientes/recetas/{id}(id=${r.id()})}">Ver / imprimir</a></td>

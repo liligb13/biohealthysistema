@@ -45,4 +45,14 @@ class RolesTest {
         assertTrue(Roles.permissionsOf("OTRO").isEmpty());
         assertTrue(Roles.permissionsOf(null).isEmpty());
     }
+
+    @Test
+    void supportsOnlyTheFiveConfiguredRoles() {
+        assertTrue(Roles.isValid("ADMIN"));
+        assertTrue(Roles.isValid("RESPONSABLE"));
+        assertTrue(Roles.isValid("MEDICO"));
+        assertTrue(Roles.isValid("ENFERMERA"));
+        assertFalse(Roles.isValid("RECEPCION"));
+        assertFalse(Roles.isValid("OTRO"));
+    }
 }

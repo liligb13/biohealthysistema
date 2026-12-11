@@ -33,9 +33,20 @@ class ClinicaDatabaseTest {
     @Test
     void siembraMedicosYServicios() throws Exception {
         assertEquals(2, db.medicosActivos().size());
-        assertEquals(5, db.serviciosActivos().size());
-        assertEquals("$2,200.00", db.serviciosActivos().get(2).precio());
-        assertTrue(db.serviciosActivos().stream().noneMatch(s -> s.nombre().equals("Ozono mayor (directo)")));
+        assertEquals(6, db.serviciosActivos().size());
+        assertEquals("$500.00", servicio("Vacuna").precio());
+        assertEquals("$1,000.00", servicio("Ozono menor").precio());
+        assertEquals("$1,500.00", servicio("Ozono mayor (directo)").precio());
+        assertEquals("$2,200.00", servicio("Ozono mayor").precio());
+        assertEquals("$1,000.00", servicio("Consulta").precio());
+        assertEquals("$500.00", servicio("Consulta pediátrica").precio());
+    }
+
+    private biohealthy.models.Servicio servicio(String nombre) throws Exception {
+        return db.serviciosActivos().stream()
+                .filter(servicio -> servicio.nombre().equals(nombre))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test

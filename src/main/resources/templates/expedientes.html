@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Expedientes')}"></head>
+<body>
+<div class="shell">
+<header th:replace="~{layout :: menu(${activo})}"></header>
+<main class="main">
+    <h1>Expedientes clínicos BH-F04 / BH-F05</h1>
+    <p class="sub">Consulta datos generales, citas y registros de enfermería por paciente.</p>
+    <form class="tarjeta" th:action="@{/expedientes}" method="get">
+        <label for="q">Buscar expediente</label>
+        <div class="buscador">
+            <input id="q" name="q" type="search" th:value="${q}" placeholder="Nombre, teléfono o número de expediente">
+            <button class="btn" type="submit">Buscar</button>
+        </div>
+    </form>
+    <div class="tarjeta">
+        <div class="vacio" th:if="${#lists.isEmpty(pacientes)}">No se encontraron pacientes.</div>
+        <div class="lista" th:unless="${#lists.isEmpty(pacientes)}">
+            <a class="pac" th:each="p : ${pacientes}" th:href="@{/expedientes/{id}(id=${p.id()})}">
+                <span class="avatar" th:text="${p.iniciales()}"></span>
+                <span><b th:text="${p.nombre()}"></b><small th:text="${p.telefono()}"></small></span>
+                <span class="exp" th:text="|Expediente ${p.expediente()}|"></span>
+            </a>
+        </div>
+    </div>
+</main>
+</div>
+</body>
+</html>

@@ -4,7 +4,13 @@ import java.util.EnumSet;
 import java.util.Set;
 
 public final class Roles {
+    private static final Set<String> SUPPORTED = Set.of("ADMIN", "RESPONSABLE", "MEDICO", "ENFERMERA");
+
     private Roles() {
+    }
+
+    public static boolean isValid(String role) {
+        return role != null && SUPPORTED.contains(role);
     }
 
     public static Set<Permission> permissionsOf(String userType) {

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cambiar contraseña | BioHealthy</title>
+    <link rel="stylesheet" th:href="@{/app.css}">
+</head>
+<body>
+<main class="main" style="max-width:560px;padding-top:72px">
+    <div class="tarjeta">
+        <h1>Crea tu contraseña</h1>
+        <p class="sub">La contraseña temporal fue restablecida por el administrador. Elige una contraseña personal
+            para continuar como <b th:text="${username}"></b>.</p>
+        <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+        <form th:action="@{/login/cambiar-contrasena}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <label for="password">Contraseña nueva</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8"
+                   maxlength="16">
+            <label for="confirmation">Repite la contraseña</label>
+            <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required
+                   minlength="8" maxlength="16">
+            <p class="sub" style="margin:12px 0 0">Debe tener 8 a 16 caracteres, una mayúscula, un número y un símbolo.</p>
+            <button class="btn" type="submit" style="margin-top:18px">Guardar y continuar</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

@@ -67,8 +67,8 @@ public class LoginController {
         }
         addLoginConfiguration(model);
         if (forgotPassword) {
-            model.addAttribute("notice",
-                    "Contacta al administrador del sistema para restablecer tu contraseña.");
+            model.addAttribute("notice", "Contacta al administrador para que restablezca tu contraseña. "
+                    + "Te dará una contraseña temporal que deberás cambiar al entrar.");
         }
         if (expired) {
             model.addAttribute("notice", "La verificación caducó. Inicia sesión de nuevo.");
@@ -122,6 +122,9 @@ public class LoginController {
             request.changeSessionId();
             session.setAttribute(PENDING_USER, check.user());
             session.setAttribute(PENDING_EXPIRES, System.currentTimeMillis() + PENDING_MILLIS);
+            if (check.user().passwordMustChange()) {
+                return "redirect:/login/cambiar-contrasena";
+            }
             return authDatabase.enrollmentSecret(check.user().id()) != null
                     ? "redirect:/login/configurar-2fa"
                     : "redirect:/login/verificar";
@@ -130,6 +133,50 @@ public class LoginController {
         } finally {
             Arrays.fill(passwordChars, '\0');
         }
+    }
+
+    @GetMapping("/login/cambiar-contrasena")
+    public String changePassword(HttpServletRequest request, Model model) {
+        PendingUser user = pending(request);
+        if (user == null) {
+            return "redirect:/login?expired=true";
+        }
+        if (!user.passwordMustChange()) {
+            return "redirect:/login/verificar";
+        }
+        model.addAttribute("username", user.username());
+        return "cambiar-contrasena";
+    }
+
+    @PostMapping("/login/cambiar-contrasena")
+    public String changePassword(
+            @RequestParam(required = false) String password,
+            @RequestParam(required = false) String confirmation,
+            HttpServletRequest request,
+            Model model) throws SQLException {
+        PendingUser user = pending(request);
+        if (user == null) {
+            return "redirect:/login?expired=true";
+        }
+        if (!user.passwordMustChange()) {
+            return "redirect:/login/verificar";
+        }
+        if (password == null || confirmation == null || !password.equals(confirmation)) {
+            model.addAttribute("error", "Escribe la misma contraseña nueva en ambos campos.");
+            model.addAttribute("username", user.username());
+            return "cambiar-contrasena";
+        }
+        try {
+            authDatabase.changePassword(user.id(), password.toCharArray());
+        } catch (IllegalArgumentException exception) {
+            model.addAttribute("error", exception.getMessage());
+            model.addAttribute("username", user.username());
+            return "cambiar-contrasena";
+        }
+        audit("PASSWORD_CHANGED", user.username(), request.getRemoteAddr(), "cambio obligatorio");
+        return authDatabase.enrollmentSecret(user.id()) != null
+                ? "redirect:/login/configurar-2fa"
+                : "redirect:/login/verificar";
     }
 
     @GetMapping("/login/configurar-2fa")

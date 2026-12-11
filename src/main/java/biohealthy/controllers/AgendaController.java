@@ -78,9 +78,9 @@ public class AgendaController {
                 + lunes.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.of("es", "MX")));
         model.addAttribute("dias", dias);
         model.addAttribute("horas", Clinica.horas());
-        Map<LocalDate, List<LocalTime>> horasPorDia = new HashMap<>();
+        Map<String, List<LocalTime>> horasPorDia = new HashMap<>();
         for (LocalDate dia : dias) {
-            horasPorDia.put(dia, Clinica.horas(dia));
+            horasPorDia.put(dia.toString(), Clinica.horas(dia));
         }
         model.addAttribute("horasPorDia", horasPorDia);
         model.addAttribute("mapa", mapa);

@@ -5,6 +5,7 @@ import biohealthy.services.AuthDatabase;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,7 +28,8 @@ public class WebSecurityConfig {
             AuthDatabase authDatabase) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/", "/login", "/login/verificar", "/login/configurar-2fa", "/error", "/favicon.ico",
+                        .requestMatchers("/", "/login", "/login/verificar", "/login/configurar-2fa",
+                                "/login/cambiar-contrasena", "/error", "/favicon.ico",
                                 "/logo.png", "/icono-usuario.png", "/icono-contrasena.png")
                         .permitAll()
                         .requestMatchers("/admin/auditoria").hasAuthority(Permission.VER_AUDITORIA.name())
@@ -35,7 +37,10 @@ public class WebSecurityConfig {
                         .requestMatchers("/expedientes/recetas", "/expedientes/recetas/**")
                         .hasAuthority(Permission.GESTIONAR_RECETAS.name())
                         .requestMatchers("/expedientes/**").hasAuthority(Permission.VER_EXPEDIENTE_CLINICO.name())
-                        .requestMatchers("/enfermeria/**", "/almacen/**").hasAuthority(Permission.REGISTRAR_ENFERMERIA.name())
+                        .requestMatchers(HttpMethod.POST, "/enfermeria/**").hasAuthority(Permission.REGISTRAR_ENFERMERIA.name())
+                        .requestMatchers("/enfermeria/**").hasAnyAuthority(Permission.REGISTRAR_ENFERMERIA.name(),
+                                Permission.VER_EXPEDIENTE_CLINICO.name())
+                        .requestMatchers("/almacen/**").hasAuthority(Permission.REGISTRAR_ENFERMERIA.name())
                         .requestMatchers("/caja/**", "/ajustes/**").hasAuthority(Permission.ADMINISTRAR_CLINICA.name())
                         .requestMatchers("/recepcion/**", "/agenda/**", "/pacientes/**").hasAuthority(Permission.GESTIONAR_CITAS.name())
                         .anyRequest()

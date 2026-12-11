@@ -98,4 +98,23 @@ public class UsuariosController {
                 + " entre, verá un QR nuevo para Google Authenticator.");
         return "redirect:/admin/usuarios";
     }
+
+    @PostMapping("/admin/usuarios/{id}/restablecer-contrasena")
+    public String restablecerContrasena(@PathVariable long id, @RequestParam String contrasena, Authentication a,
+            HttpServletRequest request, RedirectAttributes flash) throws SQLException {
+        UserRow objetivo = auth.findUser(id).orElse(null);
+        if (objetivo == null || !puedeTocar(a, objetivo)) {
+            flash.addFlashAttribute("error", "No puedes cambiar esa cuenta.");
+            return "redirect:/admin/usuarios";
+        }
+        try {
+            auth.resetPassword(id, contrasena.toCharArray());
+            auth.audit("PASSWORD_RESET_UI", a.getName(), request.getRemoteAddr(), objetivo.username());
+            flash.addFlashAttribute("ok", "Contraseña temporal asignada a " + objetivo.username()
+                    + ". La persona deberá cambiarla al entrar.");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/usuarios";
+    }
 }

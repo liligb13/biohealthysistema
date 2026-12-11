@@ -36,6 +36,12 @@
         <form th:action="@{/admin/usuarios/{id}/estado(id=${u.id()})}" method="post"><input type="hidden" name="activar" th:value="${!u.enabled()}">
             <button class="btn chico" th:classappend="${u.enabled()} ? 'rojo' : 'verde'" type="submit" th:text="${u.enabled()} ? 'Desactivar' : 'Activar'"></button></form>
         <form th:action="@{/admin/usuarios/{id}/reiniciar-2fa(id=${u.id()})}" method="post" onsubmit="return confirm('¿Reiniciar el autenticador de esta persona?')"><button class="btn chico sec" type="submit">Reiniciar autenticador</button></form>
+        <form th:action="@{/admin/usuarios/{id}/restablecer-contrasena(id=${u.id()})}" method="post"
+              onsubmit="return confirm('¿Asignar una contraseña temporal a esta persona?')">
+            <input type="password" name="contrasena" required minlength="8" maxlength="16"
+                   placeholder="Contraseña temporal" aria-label="Contraseña temporal">
+            <button class="btn chico sec" type="submit">Restablecer contraseña</button>
+        </form>
         </div></td>
     <td th:unless="${u.username() != yo and (admin or u.userType() != 'ADMIN')}"><small>—</small></td>
 </tr></table></div>

@@ -1,17 +1,26 @@
 package biohealthy.controllers;
 
 import biohealthy.services.AuthDatabase;
+import biohealthy.services.ClinicaDatabase;
+import biohealthy.services.EnfermeriaDatabase;
+import biohealthy.models.Paciente;
 import java.sql.SQLException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class PanelController {
     private final AuthDatabase authDatabase;
+    private final ClinicaDatabase clinica;
+    private final EnfermeriaDatabase enfermeria;
 
-    public PanelController(AuthDatabase authDatabase) {
+    public PanelController(AuthDatabase authDatabase, ClinicaDatabase clinica, EnfermeriaDatabase enfermeria) {
         this.authDatabase = authDatabase;
+        this.clinica = clinica;
+        this.enfermeria = enfermeria;
     }
 
     @GetMapping("/admin/auditoria")
@@ -22,23 +31,26 @@ public class PanelController {
     }
 
     @GetMapping("/expedientes")
-    public String expedientes(Model model) {
+    public String expedientes(@RequestParam(defaultValue = "") String q,
+            Model model) throws SQLException {
+        model.addAttribute("pacientes", clinica.listarPacientes(q, 100));
+        model.addAttribute("q", q);
         model.addAttribute("activo", "expedientes");
-        model.addAttribute("title", "Expedientes clínicos");
-        model.addAttribute("message", "Historia clínica y notas de evolución por médico.");
-        model.addAttribute("items", java.util.List.of("Historia clínica", "Nota de evolución",
-                "Hoja de enfermería (BH-F06 / BH-F12)"));
-        return "seccion";
+        return "expedientes";
     }
 
-    @GetMapping("/enfermeria")
-    public String enfermeria(Model model) {
-        model.addAttribute("activo", "enfermeria");
-        model.addAttribute("title", "Enfermería");
-        model.addAttribute("message", "Este módulo se está construyendo.");
-        model.addAttribute("items", java.util.List.of("Hoja de enfermería", "Bitácora de ozono mayor",
-                "Bitácora de ozono menor", "Bitácora de signos vitales"));
-        return "seccion";
+    @GetMapping("/expedientes/{id}")
+    public String expediente(@PathVariable long id, Model model)
+            throws SQLException {
+        Paciente paciente = clinica.buscarPaciente(id).orElse(null);
+        if (paciente == null) {
+            return "redirect:/expedientes";
+        }
+        model.addAttribute("paciente", paciente);
+        model.addAttribute("citas", clinica.citasDePaciente(id));
+        model.addAttribute("hojas", enfermeria.recientes(id, 100));
+        model.addAttribute("activo", "expedientes");
+        return "expediente";
     }
 
     @GetMapping("/recepcion")

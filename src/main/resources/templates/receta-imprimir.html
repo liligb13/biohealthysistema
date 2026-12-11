@@ -6,7 +6,7 @@
 <aside th:replace="~{layout :: menu(${activo})}"></aside>
 <main class="main receta-main">
     <div class="fila noprint" style="justify-content:space-between;margin-bottom:20px">
-        <a th:href="@{/expedientes/recetas}">← Recetas médicas</a>
+        <a th:href="@{/expedientes/recetas}">Recetas médicas</a>
         <button class="btn" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
     </div>
     <div class="aviso bien noprint" th:if="${ok}" th:text="${ok}"></div>

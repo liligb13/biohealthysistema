@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Cambiar contraseña')}"></head>
+<body>
+<div class="shell">
+<header th:replace="~{layout :: menu(${activo})}"></header>
+<main class="main" style="max-width:680px">
+    <h1>Cambiar contraseña</h1>
+    <p class="sub">Usa una contraseña personal que no compartas con nadie.</p>
+    <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+    <form class="tarjeta" th:action="@{/perfil/contrasena}" method="post">
+        <label for="actual">Contraseña actual</label>
+        <input id="actual" name="actual" type="password" autocomplete="current-password" required maxlength="128">
+        <label for="nueva">Contraseña nueva</label>
+        <input id="nueva" name="nueva" type="password" autocomplete="new-password" required minlength="8" maxlength="16">
+        <label for="confirmacion">Repite la contraseña nueva</label>
+        <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password" required minlength="8"
+               maxlength="16">
+        <p class="sub" style="margin:12px 0 0">Debe tener 8 a 16 caracteres, una mayúscula, un número y un símbolo.</p>
+        <button class="btn" type="submit" style="margin-top:18px">Guardar contraseña</button>
+    </form>
+</main>
+</div>
+</body>
+</html>

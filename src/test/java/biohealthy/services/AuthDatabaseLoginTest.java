@@ -143,10 +143,37 @@ class AuthDatabaseLoginTest {
             for (int i = 0; i < 5; i++) {
                 database.verifySecondFactor(id, "000000");
             }
+
             assertEquals(AuthDatabase.Result.LOCKED, database.verifySecondFactor(id, "000000"));
 
             String newSecret = database.resetTotp("login-user");
             assertEquals(AuthDatabase.Result.SUCCESS, database.verifySecondFactor(id, currentCode(newSecret)));
+        } finally {
+            restore(original);
+        }
+    }
+
+    @Test
+    void temporaryPasswordMustChangeAndAdminResetCanBeUsed() throws Exception {
+        String original = System.getProperty("user.dir");
+        try {
+            AuthDatabase database = newDatabase();
+            database.createUser("login-user", "login@example.test", "MEDICO", password());
+
+            PasswordCheck initial = database.verifyPassword("login-user", password());
+            assertEquals(AuthDatabase.Result.SUCCESS, initial.result());
+            assertEquals(true, initial.user().passwordMustChange());
+
+            database.changePassword(initial.user().id(), "Personal2!".toCharArray());
+            assertEquals(AuthDatabase.Result.INVALID,
+                    database.verifyPassword("login-user", password()).result());
+            assertEquals(AuthDatabase.Result.SUCCESS,
+                    database.verifyPassword("login-user", "Personal2!".toCharArray()).result());
+
+            database.resetPassword(initial.user().id(), "Temporal3!".toCharArray());
+            PasswordCheck reset = database.verifyPassword("login-user", "Temporal3!".toCharArray());
+            assertEquals(AuthDatabase.Result.SUCCESS, reset.result());
+            assertEquals(true, reset.user().passwordMustChange());
         } finally {
             restore(original);
         }

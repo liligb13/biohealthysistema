@@ -15,7 +15,7 @@
             <a th:if="${puedeMedico}" th:classappend="${navModulo == 'medico'} ? 'on'" th:href="${puedeAgenda} ? @{/agenda} : @{/expedientes}">Medico</a>
             <a th:if="${puedeEnfermeria}" th:classappend="${navModulo == 'enfermeria'} ? 'on'" th:href="@{/enfermeria}">Enfermeria</a>
             <a th:if="${puedeClinica}" th:classappend="${navModulo == 'pos'} ? 'on'" th:href="@{/caja}">Punto de venta</a>
-            <a th:if="${puedeEnfermeria}" th:classappend="${navModulo == 'almacen'} ? 'on'" th:href="@{/almacen}">Almacen</a>
+            <a th:if="${puedeAlmacen}" th:classappend="${navModulo == 'almacen'} ? 'on'" th:href="@{/almacen}">Almacen</a>
             <a th:if="${puedeClinica}" th:classappend="${navModulo == 'reportes'} ? 'on'" th:href="@{/caja/corte}">Reportes</a>
         </nav>
         <details class="usr">
@@ -25,10 +25,11 @@
                 <span class="ic i-chevron"></span>
             </summary>
             <div class="panel">
+                <a th:href="@{/perfil/contrasena}"><span class="ic i-cuentas"></span>Cambiar contraseña</a>
                 <a th:if="${puedeUsuarios}" th:href="@{/admin/usuarios}"><span class="ic i-cuentas"></span>Cuentas del personal</a>
                 <a th:if="${puedeClinica}" th:href="@{/ajustes}"><span class="ic i-ajustes"></span>Precios y medicos</a>
                 <a th:if="${puedeAuditoria}" th:href="@{/admin/auditoria}"><span class="ic i-auditoria"></span>Auditoría</a>
-                <hr th:if="${puedeUsuarios or puedeClinica or puedeAuditoria}">
+                <hr>
                 <form th:action="@{/logout}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                     <button type="submit"><span class="ic i-salir"></span>Cerrar sesion</button>

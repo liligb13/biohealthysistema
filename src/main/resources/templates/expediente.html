@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Expediente')}"></head>
+<body>
+<div class="shell">
+<header th:replace="~{layout :: menu(${activo})}"></header>
+<main class="main">
+    <p><a th:href="@{/expedientes}">Todos los expedientes</a></p>
+    <div class="fila" style="justify-content:space-between;margin-bottom:18px">
+        <div class="fila">
+            <span class="avatar" style="width:64px;height:64px;font-size:22px" th:text="${paciente.iniciales()}"></span>
+            <div><h1 th:text="${paciente.nombre()}" style="margin:0"></h1>
+                <span class="etq ok" th:text="|Expediente ${paciente.expediente()}|"></span></div>
+        </div>
+        <a class="btn sec" th:href="@{/enfermeria(paciente=${paciente.id()})}">Ver hoja de enfermería</a>
+    </div>
+
+    <div class="tarjeta">
+        <h2>Ficha general BH-F04</h2>
+        <div class="dato"><span>Teléfono</span><span th:text="${paciente.telefono()}"></span></div>
+        <div class="dato"><span>Correo</span><span th:text="${paciente.correo().isEmpty()} ? '—' : ${paciente.correo()}"></span></div>
+        <div class="dato"><span>Dirección</span><span th:text="${paciente.direccion().isEmpty()} ? '—' : ${paciente.direccion()}"></span></div>
+        <div class="dato"><span>Nacimiento</span><span th:text="${paciente.nacimiento() == null} ? '—' : |${paciente.nacimiento()} (${paciente.edad()} años)|"></span></div>
+        <div class="dato"><span>Notas generales</span><span th:text="${paciente.notas().isEmpty()} ? '—' : ${paciente.notas()}"></span></div>
+    </div>
+
+    <div class="tarjeta">
+        <h2>Historia de atención BH-F05</h2>
+        <div class="vacio" th:if="${#lists.isEmpty(citas)}">No hay citas registradas.</div>
+        <table class="t" th:unless="${#lists.isEmpty(citas)}">
+            <tr><th>Fecha</th><th>Servicio</th><th>Médico</th><th>Estado</th></tr>
+            <tr th:each="c : ${citas}">
+                <td th:text="|${c.fechaTexto()} ${c.hora()}|"></td>
+                <td th:text="${c.servicioNombre()}"></td><td th:text="${c.medicoNombre()}"></td>
+                <td><span class="etq" th:classappend="${c.cancelada()} ? 'mal' : (${c.confirmada()} ? 'ok' : 'pend')"
+                          th:text="${c.estadoTexto()}"></span></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="tarjeta" style="overflow-x:auto">
+        <h2>Hojas de enfermería BH-F06</h2>
+        <div class="vacio" th:if="${#lists.isEmpty(hojas)}">No hay registros de enfermería.</div>
+        <table class="t" th:unless="${#lists.isEmpty(hojas)}">
+            <tr><th>Fecha</th><th>Signos vitales</th><th>Tratamiento</th><th>Observaciones</th><th>Registró</th></tr>
+            <tr th:each="h : ${hojas}">
+                <td th:text="${h.fechaHora()}"></td>
+                <td>
+                    <span th:if="${h.peso() != null}" th:text="|${h.peso()} kg; |"></span>
+                    <span th:if="${h.temperatura() != null}" th:text="|${h.temperatura()} °C; |"></span>
+                    <span th:if="${h.frecuenciaCardiaca() != null}" th:text="|FC ${h.frecuenciaCardiaca()}; |"></span>
+                    <span th:if="${h.saturacionOxigeno() != null}" th:text="|SpO₂ ${h.saturacionOxigeno()}%; |"></span>
+                    <span th:if="${h.glucosa() != null}" th:text="|Glucosa ${h.glucosa()}; |"></span>
+                    <span th:if="${!h.presionArterial().isEmpty()}" th:text="|PA ${h.presionArterial()}|"></span>
+                </td>
+                <td th:text="${h.tratamiento()}"></td><td th:text="${h.observaciones()}"></td>
+                <td th:text="${h.usuario()}"></td>
+            </tr>
+        </table>
+    </div>
+</main>
+</div>
+</body>
+</html>

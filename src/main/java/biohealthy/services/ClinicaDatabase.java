@@ -112,13 +112,37 @@ public class ClinicaDatabase {
                 insertarServicio(c, "Vacuna", 50000, "NINGUNA", 0);
                 insertarServicio(c, "Ozono menor", 100000, "PORCENTAJE", 4000);
                 insertarServicio(c, "Ozono mayor", 220000, "FIJA", 60000);
+                insertarServicio(c, "Ozono mayor (directo)", 150000, "FIJA", 60000);
                 insertarServicio(c, "Consulta", 100000, "NINGUNA", 0);
                 insertarServicio(c, "Consulta pediátrica", 50000, "NINGUNA", 0);
             }
-            try (Statement s = c.createStatement()) {
-                s.execute("UPDATE servicios SET activo=0 WHERE nombre='Ozono mayor (directo)'");
-            }
+            actualizarCatalogo(c);
         }
+    }
+
+    private static void actualizarCatalogo(Connection c) throws SQLException {
+        String sql = "INSERT INTO servicios(nombre, precio_centavos, comision_tipo, comision_valor, activo) "
+                + "VALUES(?, ?, ?, ?, 1) "
+                + "ON CONFLICT(nombre) DO UPDATE SET precio_centavos=excluded.precio_centavos,"
+                + "activo=1";
+        try (PreparedStatement p = c.prepareStatement(sql)) {
+            actualizarServicio(p, "Vacuna", 50000, "NINGUNA", 0);
+            actualizarServicio(p, "Ozono menor", 100000, "PORCENTAJE", 4000);
+            actualizarServicio(p, "Ozono mayor", 220000, "FIJA", 60000);
+            actualizarServicio(p, "Ozono mayor (directo)", 150000, "FIJA", 60000);
+            actualizarServicio(p, "Consulta", 100000, "NINGUNA", 0);
+            actualizarServicio(p, "Consulta pediátrica", 50000, "NINGUNA", 0);
+            p.executeBatch();
+        }
+    }
+
+    private static void actualizarServicio(PreparedStatement statement, String nombre, long precio,
+            String comisionTipo, long comisionValor) throws SQLException {
+        statement.setString(1, nombre);
+        statement.setLong(2, precio);
+        statement.setString(3, comisionTipo);
+        statement.setLong(4, comisionValor);
+        statement.addBatch();
     }
 
     private static boolean vacia(Connection c, String tabla) throws SQLException {

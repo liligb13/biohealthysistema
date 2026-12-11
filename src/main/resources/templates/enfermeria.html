@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Enfermería')}"></head>
+<body>
+<div class="shell">
+<header th:replace="~{layout :: menu(${activo})}"></header>
+<main class="main">
+    <h1>Hoja de enfermería BH-F06</h1>
+    <p class="sub">Registra signos vitales, tratamientos y observaciones para el paciente seleccionado.</p>
+    <div class="aviso bien" th:if="${ok}" th:text="${ok}"></div>
+    <div class="aviso mal" th:if="${error}" th:text="${error}"></div>
+
+    <form class="tarjeta noprint" th:action="@{/enfermeria}" method="get">
+        <label for="q">Buscar paciente</label>
+        <div class="buscador">
+            <input id="q" name="q" type="search" th:value="${q}" placeholder="Nombre, teléfono o expediente">
+            <button class="btn sec" type="submit">Buscar</button>
+        </div>
+        <label for="paciente">Paciente</label>
+        <select id="paciente" name="paciente" required>
+            <option value="">Selecciona un paciente</option>
+            <option th:each="p : ${pacientes}" th:value="${p.id()}" th:selected="${pacienteSel == p.id()}"
+                    th:text="|${p.expediente()} · ${p.nombre()}|"></option>
+        </select>
+        <button class="btn" type="submit">Ver hoja</button>
+    </form>
+
+    <form class="tarjeta" th:if="${puedeRegistrar and pacienteSel > 0}" th:action="@{/enfermeria}" method="post">
+        <input type="hidden" name="paciente" th:value="${pacienteSel}">
+        <h2>Nuevo registro</h2>
+        <div class="dos">
+            <div><label for="fecha">Fecha</label><input id="fecha" name="fecha" type="date" th:value="${fecha}" required></div>
+            <div><label for="hora">Hora</label><input id="hora" name="hora" type="time" th:value="${hora}" required></div>
+        </div>
+        <div class="dos">
+            <div><label for="peso">Peso (kg)</label><input id="peso" name="peso" type="number" min="0" max="500" step="0.1"></div>
+            <div><label for="temperatura">Temperatura (°C)</label><input id="temperatura" name="temperatura" type="number" min="20" max="45" step="0.1"></div>
+        </div>
+        <div class="dos">
+            <div><label for="frecuenciaCardiaca">Frecuencia cardiaca (lpm)</label><input id="frecuenciaCardiaca" name="frecuenciaCardiaca" type="number" min="0" max="300"></div>
+            <div><label for="saturacionOxigeno">Saturación de oxígeno (%)</label><input id="saturacionOxigeno" name="saturacionOxigeno" type="number" min="0" max="100"></div>
+        </div>
+        <div class="dos">
+            <div><label for="glucosa">Glucosa (mg/dL)</label><input id="glucosa" name="glucosa" type="number" min="0" max="1000" step="0.1"></div>
+            <div><label for="presionArterial">Presión arterial</label><input id="presionArterial" name="presionArterial" maxlength="20" placeholder="120/80"></div>
+        </div>
+        <label for="tratamiento">Tratamiento o procedimiento</label>
+        <textarea id="tratamiento" name="tratamiento" rows="3" maxlength="1000"></textarea>
+        <label for="observaciones">Observaciones</label>
+        <textarea id="observaciones" name="observaciones" rows="4" maxlength="2000"></textarea>
+        <button class="btn" type="submit">Guardar hoja</button>
+    </form>
+
+    <div class="tarjeta" style="overflow-x:auto">
+        <h2>Registros recientes</h2>
+        <div class="vacio" th:if="${#lists.isEmpty(registros)}">No hay hojas de enfermería registradas.</div>
+        <table class="t" th:unless="${#lists.isEmpty(registros)}">
+            <tr><th>Fecha</th><th>Paciente</th><th>Signos vitales</th><th>Tratamiento / observaciones</th><th>Registró</th></tr>
+            <tr th:each="r : ${registros}">
+                <td th:text="${r.fechaHora()}"></td>
+                <td th:text="|${r.paciente()} (${r.pacienteId()})|"></td>
+                <td>
+                    <span th:if="${r.peso() != null}" th:text="|Peso ${r.peso()} kg; |"></span>
+                    <span th:if="${r.temperatura() != null}" th:text="|Temp. ${r.temperatura()} °C; |"></span>
+                    <span th:if="${r.frecuenciaCardiaca() != null}" th:text="|FC ${r.frecuenciaCardiaca()} lpm; |"></span>
+                    <span th:if="${r.saturacionOxigeno() != null}" th:text="|SpO₂ ${r.saturacionOxigeno()}%; |"></span>
+                    <span th:if="${r.glucosa() != null}" th:text="|Glucosa ${r.glucosa()} mg/dL; |"></span>
+                    <span th:if="${!r.presionArterial().isEmpty()}" th:text="|PA ${r.presionArterial()}|"></span>
+                </td>
+                <td><b th:if="${!r.tratamiento().isEmpty()}" th:text="${r.tratamiento()}"></b>
+                    <div th:if="${!r.observaciones().isEmpty()}" th:text="${r.observaciones()}"></div></td>
+                <td th:text="${r.usuario()}"></td>
+            </tr>
+        </table>
+    </div>
+</main>
+</div>
+</body>
+</html>

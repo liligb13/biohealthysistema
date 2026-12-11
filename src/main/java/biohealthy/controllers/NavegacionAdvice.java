@@ -58,6 +58,17 @@ public class NavegacionAdvice {
 
     @ModelAttribute("puedeEnfermeria")
     boolean puedeEnfermeria(Authentication a) {
+        return logueado(a) && (tiene(a, Permission.REGISTRAR_ENFERMERIA)
+                || tiene(a, Permission.VER_EXPEDIENTE_CLINICO));
+    }
+
+    @ModelAttribute("puedeRegistrarEnfermeria")
+    boolean puedeRegistrarEnfermeria(Authentication a) {
+        return logueado(a) && tiene(a, Permission.REGISTRAR_ENFERMERIA);
+    }
+
+    @ModelAttribute("puedeAlmacen")
+    boolean puedeAlmacen(Authentication a) {
         return logueado(a) && tiene(a, Permission.REGISTRAR_ENFERMERIA);
     }
 
