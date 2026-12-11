@@ -13,7 +13,7 @@
                 <span class="etq ok" th:text="|Expediente ${paciente.expediente()}|"></span></div>
         </div>
         <div class="fila">
-            <a class="btn sec" th:if="${puedeClinico}" th:href="@{/expedientes/{id}/historia(id=${paciente.id()})}">Historia clínica</a>
+            <a class="btn sec" th:if="${puedeEscribirHistoria}" th:href="@{/expedientes/{id}/historia(id=${paciente.id()})}">Historia clínica</a>
             <a class="btn sec" th:href="@{/enfermeria(paciente=${paciente.id()})}">Ver hoja de enfermería</a>
         </div>
     </div>

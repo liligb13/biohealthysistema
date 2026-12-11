@@ -32,6 +32,9 @@ public class AjustesController {
     private final ClinicaDatabase clinica;
     private final AuthDatabase auth;
     private final StockDatabase stock;
+    private static final List<String> FORMATOS = List.of(
+            Servicio.SIN_FORMATO, Servicio.SIGNOS_VITALES, Servicio.OZONO_MENOR,
+            Servicio.OZONO_MAYOR, Servicio.HOJA_ENFERMERIA);
 
     public AjustesController(ClinicaDatabase clinica, AuthDatabase auth, StockDatabase stock) {
         this.clinica = clinica;
@@ -69,19 +72,37 @@ public class AjustesController {
 
     @PostMapping("/ajustes/servicios/{id}/insumos")
     public String guardarInsumos(@PathVariable long id,
-            @RequestParam(name = "articulo", required = false) List<Long> articuloIds,
-            @RequestParam(name = "cantidad", required = false) List<Long> cantidades,
+            @RequestParam(name = "articulo", required = false) List<String> articuloIds,
+            @RequestParam(name = "cantidad", required = false) List<String> cantidades,
             Authentication authentication, HttpServletRequest request, RedirectAttributes flash)
             throws SQLException {
         List<InsumoServicio> insumos = new ArrayList<>();
         java.util.Set<Long> usados = new HashSet<>();
+        Servicio servicio = clinica.buscarServicio(id).orElse(null);
+        if (servicio == null) {
+            flash.addFlashAttribute("error", "El servicio ya no existe.");
+            return "redirect:/ajustes";
+        }
         if (articuloIds == null || cantidades == null || articuloIds.size() != cantidades.size()) {
             flash.addFlashAttribute("error", "Revisa los artículos y cantidades.");
             return "redirect:/ajustes";
         }
         for (int i = 0; i < articuloIds.size(); i++) {
-            long articuloId = articuloIds.get(i);
-            long cantidad = cantidades.get(i);
+            String articuloTexto = articuloIds.get(i);
+            String cantidadTexto = cantidades.get(i);
+            if ((articuloTexto == null || articuloTexto.isBlank())
+                    && (cantidadTexto == null || cantidadTexto.isBlank())) {
+                continue;
+            }
+            long articuloId;
+            long cantidad;
+            try {
+                articuloId = Long.parseLong(articuloTexto);
+                cantidad = Long.parseLong(cantidadTexto);
+            } catch (NumberFormatException | NullPointerException exception) {
+                flash.addFlashAttribute("error", "Cada artículo y cantidad deben ser numéricos.");
+                return "redirect:/ajustes";
+            }
             if (articuloId <= 0 && cantidad <= 0) {
                 continue;
             }
@@ -96,6 +117,10 @@ public class AjustesController {
                 return "redirect:/ajustes";
             }
             insumos.add(new InsumoServicio(articuloId, nombre, cantidad, 0));
+        }
+        if (!insumos.isEmpty() && Servicio.SIN_FORMATO.equals(servicio.formatoEnfermeria())) {
+            flash.addFlashAttribute("error", "Selecciona el formato de enfermería del tratamiento.");
+            return "redirect:/ajustes";
         }
         stock.guardarInsumosServicio(id, insumos);
         auth.audit("INSUMOS_SERVICIO_GUARDADOS", authentication.getName(), request.getRemoteAddr(),
@@ -130,6 +155,7 @@ public class AjustesController {
     @PostMapping("/ajustes/servicios")
     public String crearServicio(@RequestParam String nombre, @RequestParam String precio,
             @RequestParam String comisionTipo, @RequestParam(defaultValue = "") String comisionValor,
+            @RequestParam String formatoEnfermeria,
             Authentication a, HttpServletRequest request, RedirectAttributes flash) throws SQLException {
         try {
             String limpio = nombre.trim();
@@ -137,7 +163,11 @@ public class AjustesController {
                 throw new IllegalArgumentException("Escribe el nombre del servicio (2 a 60 letras).");
             }
             long[] c = comision(comisionTipo, comisionValor);
-            if (clinica.crearServicio(limpio, Dinero.parse(precio), nombreTipo(c[0]), c[1])) {
+            if (!FORMATOS.contains(formatoEnfermeria)) {
+                throw new IllegalArgumentException("Selecciona un formato de enfermería válido.");
+            }
+            if (clinica.crearServicio(limpio, Dinero.parse(precio), nombreTipo(c[0]), c[1],
+                    formatoEnfermeria)) {
                 auth.audit("SERVICIO_CREADO", a.getName(), request.getRemoteAddr(), limpio);
                 flash.addFlashAttribute("ok", "Servicio agregado.");
             } else {
@@ -152,6 +182,7 @@ public class AjustesController {
     @PostMapping("/ajustes/servicios/{id}")
     public String guardarServicio(@PathVariable long id, @RequestParam String nombre, @RequestParam String precio,
             @RequestParam String comisionTipo, @RequestParam(defaultValue = "") String comisionValor,
+            @RequestParam String formatoEnfermeria,
             @RequestParam(defaultValue = "false") boolean activo, Authentication a, HttpServletRequest request,
             RedirectAttributes flash) throws SQLException {
         try {
@@ -160,7 +191,11 @@ public class AjustesController {
                 throw new IllegalArgumentException("Escribe el nombre del servicio (2 a 60 letras).");
             }
             long[] c = comision(comisionTipo, comisionValor);
-            if (clinica.guardarServicio(id, limpio, Dinero.parse(precio), nombreTipo(c[0]), c[1], activo)) {
+            if (!FORMATOS.contains(formatoEnfermeria)) {
+                throw new IllegalArgumentException("Selecciona un formato de enfermería válido.");
+            }
+            if (clinica.guardarServicio(id, limpio, Dinero.parse(precio), nombreTipo(c[0]), c[1],
+                    formatoEnfermeria, activo)) {
                 auth.audit("SERVICIO_EDITADO", a.getName(), request.getRemoteAddr(),
                         limpio + " precio=" + precio + " comision=" + comisionTipo + ":" + comisionValor);
                 flash.addFlashAttribute("ok", "Guardado. Los cobros anteriores no cambian; los nuevos usan este precio.");

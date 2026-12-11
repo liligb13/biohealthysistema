@@ -8,6 +8,7 @@ import biohealthy.models.Servicio;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.ReportExport;
+import biohealthy.services.ReportExport.ExcelSheet;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -19,6 +20,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
@@ -252,8 +254,52 @@ public class AgendaController {
     public ResponseEntity<byte[]> reporteExcel(@RequestParam(required = false) String semana)
             throws SQLException, IOException {
         LocalDate lunes = Clinica.lunesDe(fecha(semana, Clinica.hoy()));
+        LocalDate fin = lunes.plusDays(7);
+        List<Cita> citas = clinica.citasEntre(lunes, fin, 0);
+        List<ExcelSheet> sheets = List.of(
+                new ExcelSheet("Resumen", List.of("Concepto", "Citas"),
+                        List.of(List.of("Total", citas.size()),
+                                List.of("Confirmadas", citas.stream().filter(Cita::confirmada).count()),
+                                List.of("Por confirmar", citas.stream().filter(c -> !c.confirmada()
+                                        && !c.cancelada()).count()),
+                                List.of("Canceladas", clinica.canceladasEntre(lunes, fin)))),
+                new ExcelSheet("Por médico", List.of("Médico", "Citas", "Confirmadas", "Por confirmar"),
+                        porMedicoCitas(citas)),
+                new ExcelSheet("Por estado", List.of("Estado", "Citas"), porEstadoCitas(citas)),
+                new ExcelSheet("Detalle", columnasReporte(), filasReporteNumericas(citas)));
         return ReportExport.excel("citas-" + lunes, "Reporte semanal de citas del " + lunes,
-                columnasReporte(), filasReporte(lunes));
+                sheets);
+    }
+
+    private static List<List<Object>> porMedicoCitas(List<Cita> citas) {
+        List<List<Object>> rows = new ArrayList<>();
+        for (Medico medico : citas.stream().map(cita -> new Medico(cita.medicoId(), cita.medicoNombre(),
+                        "", cita.medicoColor(), true)).distinct().toList()) {
+            List<Cita> suyas = citas.stream().filter(cita -> cita.medicoId() == medico.id()).toList();
+            rows.add(List.of(medico.nombre(), suyas.size(),
+                    suyas.stream().filter(Cita::confirmada).count(),
+                    suyas.stream().filter(cita -> !cita.confirmada() && !cita.cancelada()).count()));
+        }
+        return rows;
+    }
+
+    private static List<List<Object>> porEstadoCitas(List<Cita> citas) {
+        Map<String, Long> estados = new LinkedHashMap<>();
+        for (Cita cita : citas) {
+            estados.merge(cita.estadoTexto(), 1L, Long::sum);
+        }
+        List<List<Object>> rows = new ArrayList<>();
+        estados.forEach((estado, total) -> rows.add(List.of(estado, total)));
+        return rows;
+    }
+
+    private static List<List<Object>> filasReporteNumericas(List<Cita> citas) {
+        List<List<Object>> rows = new ArrayList<>();
+        for (Cita cita : citas) {
+            rows.add(List.of("Cita", cita.fecha().toString(), cita.hora().toString(), cita.pacienteNombre(),
+                    cita.medicoNombre(), cita.servicioNombre(), cita.estadoTexto()));
+        }
+        return rows;
     }
 
     @GetMapping("/agenda/reporte.pdf")

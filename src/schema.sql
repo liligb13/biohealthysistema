@@ -56,6 +56,9 @@ CREATE TABLE IF NOT EXISTS servicios (
     comision_tipo TEXT NOT NULL DEFAULT 'NINGUNA'
         CHECK(comision_tipo IN ('NINGUNA','FIJA','PORCENTAJE')),
     comision_valor INTEGER NOT NULL DEFAULT 0 CHECK(comision_valor >= 0),
+    formato_enfermeria TEXT NOT NULL DEFAULT 'SIN_FORMATO'
+        CHECK(formato_enfermeria IN ('SIN_FORMATO','SIGNOS_VITALES','OZONO_MENOR',
+            'OZONO_MAYOR','HOJA_ENFERMERIA')),
     activo INTEGER NOT NULL DEFAULT 1
 );
 
@@ -68,7 +71,7 @@ CREATE TABLE IF NOT EXISTS citas (
     estado TEXT NOT NULL DEFAULT 'PENDIENTE'
         CHECK(estado IN ('PENDIENTE','CONFIRMADA','CANCELADA')),
     flujo_estado TEXT NOT NULL DEFAULT 'PENDIENTE'
-        CHECK(flujo_estado IN ('PENDIENTE','CONFIRMADA','NOTA_LISTA','POR_PREPARAR',
+        CHECK(flujo_estado IN ('PENDIENTE','CONFIRMADA','POR_PREPARAR',
             'PREPARADO','POR_COBRAR','COBRADA','CANCELADA')),
     notas TEXT NOT NULL DEFAULT '',
     creada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -172,6 +175,7 @@ CREATE TABLE IF NOT EXISTS cobro_items (
     servicio_id INTEGER NOT NULL REFERENCES servicios(id),
     nombre TEXT NOT NULL,
     precio_centavos INTEGER NOT NULL CHECK(precio_centavos >= 0),
+    precio_regular_centavos INTEGER NOT NULL DEFAULT 0 CHECK(precio_regular_centavos >= 0),
     cortesia INTEGER NOT NULL DEFAULT 0 CHECK(cortesia IN (0,1)),
     comision_centavos INTEGER NOT NULL CHECK(comision_centavos >= 0)
 );

@@ -15,9 +15,9 @@ class RolesTest {
     @Test
     void receptionNeverSeesClinicalData() {
         assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.GESTIONAR_CITAS));
-        assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.GESTIONAR_RECETAS));
-        assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.ADMINISTRAR_USUARIOS));
         assertTrue(Roles.permissionsOf("RESPONSABLE").contains(Permission.VER_ENFERMERIA));
+        assertFalse(Roles.permissionsOf("RESPONSABLE").contains(Permission.GESTIONAR_RECETAS));
+        assertFalse(Roles.permissionsOf("RESPONSABLE").contains(Permission.ADMINISTRAR_USUARIOS));
         assertFalse(Roles.permissionsOf("RESPONSABLE").contains(Permission.REGISTRAR_ENFERMERIA));
         assertFalse(Roles.permissionsOf("RESPONSABLE").contains(Permission.VER_EXPEDIENTE_CLINICO));
     }
@@ -25,7 +25,8 @@ class RolesTest {
     @Test
     void responsableRunsTheClinicButDoesNotSeeAudit() {
         var p = Roles.permissionsOf("RESPONSABLE");
-        assertTrue(p.contains(Permission.ADMINISTRAR_CLINICA) && p.contains(Permission.ADMINISTRAR_USUARIOS));
+        assertTrue(p.contains(Permission.ADMINISTRAR_CLINICA));
+        assertFalse(p.contains(Permission.ADMINISTRAR_USUARIOS));
         assertTrue(p.contains(Permission.GESTIONAR_INVENTARIO));
         assertFalse(p.contains(Permission.VER_AUDITORIA));
     }
@@ -34,6 +35,7 @@ class RolesTest {
     void nurseRegistersNursingButCannotManageAppointments() {
         var p = Roles.permissionsOf("ENFERMERA");
         assertTrue(p.contains(Permission.REGISTRAR_ENFERMERIA));
+        assertFalse(p.contains(Permission.ESCRIBIR_HISTORIA_CLINICA));
         assertTrue(p.contains(Permission.GESTIONAR_INVENTARIO));
         assertFalse(p.contains(Permission.GESTIONAR_CITAS));
         assertFalse(p.contains(Permission.VER_AUDITORIA));
@@ -42,7 +44,8 @@ class RolesTest {
     @Test
     void doctorReadsClinicalDataButNotAudit() {
         assertTrue(Roles.permissionsOf("MEDICO").contains(Permission.VER_EXPEDIENTE_CLINICO));
-        assertTrue(Roles.permissionsOf("MEDICO").contains(Permission.GESTIONAR_CITAS));
+        assertTrue(Roles.permissionsOf("MEDICO").contains(Permission.ESCRIBIR_HISTORIA_CLINICA));
+        assertFalse(Roles.permissionsOf("MEDICO").contains(Permission.GESTIONAR_CITAS));
         assertFalse(Roles.permissionsOf("MEDICO").contains(Permission.VER_ENFERMERIA));
         assertFalse(Roles.permissionsOf("MEDICO").contains(Permission.VER_AUDITORIA));
     }

@@ -5,6 +5,7 @@ import biohealthy.models.Cita;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.HistoriaClinicaDatabase;
+import biohealthy.services.StockDatabase;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -34,12 +35,14 @@ public class HistoriaClinicaController {
     private final ClinicaDatabase clinica;
     private final HistoriaClinicaDatabase historia;
     private final AuthDatabase auth;
+    private final StockDatabase stock;
 
     public HistoriaClinicaController(ClinicaDatabase clinica, HistoriaClinicaDatabase historia,
-            AuthDatabase auth) {
+            AuthDatabase auth, StockDatabase stock) {
         this.clinica = clinica;
         this.historia = historia;
         this.auth = auth;
+        this.stock = stock;
     }
 
     @GetMapping("/expedientes/{id}/historia")
@@ -97,8 +100,9 @@ public class HistoriaClinicaController {
         long notaId = historia.registrar(id, tipo, LocalDateTime.of(dia, horaNota), datos,
                 authentication.getName());
         if (cita > 0) {
-            clinica.marcarNotaLista(cita);
-            clinica.marcarPorPreparar(cita);
+            Cita seleccionada = clinica.buscarCita(cita).orElseThrow();
+            clinica.avanzarDespuesDeNota(cita,
+                    !stock.insumosServicio(seleccionada.servicioId()).isEmpty());
         }
         auth.audit("NOTA_CLINICA_CREADA", authentication.getName(), request.getRemoteAddr(),
                 "nota=" + notaId + " paciente=" + id + " tipo=" + tipo);

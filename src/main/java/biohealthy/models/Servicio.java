@@ -5,7 +5,18 @@ import java.math.RoundingMode;
 import java.util.Locale;
 
 public record Servicio(long id, String nombre, long precioCentavos, String comisionTipo, long comisionValor,
-                       boolean activo) {
+                       String formatoEnfermeria, boolean activo) {
+    public static final String SIN_FORMATO = "SIN_FORMATO";
+    public static final String SIGNOS_VITALES = "SIGNOS_VITALES";
+    public static final String OZONO_MENOR = "OZONO_MENOR";
+    public static final String OZONO_MAYOR = "OZONO_MAYOR";
+    public static final String HOJA_ENFERMERIA = "HOJA_ENFERMERIA";
+
+    public Servicio(long id, String nombre, long precioCentavos, String comisionTipo, long comisionValor,
+            boolean activo) {
+        this(id, nombre, precioCentavos, comisionTipo, comisionValor, SIN_FORMATO, activo);
+    }
+
     public String precio() {
         return Dinero.texto(precioCentavos);
     }

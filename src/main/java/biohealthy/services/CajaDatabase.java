@@ -14,6 +14,10 @@ import java.util.List;
 import java.util.Set;
 
 public class CajaDatabase {
+    public record ItemCobro(long cobroId, String nombre, long precioCentavos, long precioRegularCentavos,
+            boolean cortesia, long comisionCentavos) {
+    }
+
     private final String jdbcUrl;
 
     public CajaDatabase(ClinicaDatabase base) throws SQLException {
@@ -36,13 +40,31 @@ public class CajaDatabase {
                     + "servicio_id INTEGER NOT NULL REFERENCES servicios(id),"
                     + "nombre TEXT NOT NULL,"
                     + "precio_centavos INTEGER NOT NULL CHECK(precio_centavos >= 0),"
+                    + "precio_regular_centavos INTEGER NOT NULL DEFAULT 0 CHECK(precio_regular_centavos >= 0),"
                     + "cortesia INTEGER NOT NULL DEFAULT 0 CHECK(cortesia IN (0,1)),"
                     + "comision_centavos INTEGER NOT NULL CHECK(comision_centavos >= 0))");
+            agregarPrecioRegularCobroItem(s);
             s.execute("CREATE INDEX IF NOT EXISTS ix_cobros_fecha ON cobros(fecha_hora)");
             s.execute("CREATE TABLE IF NOT EXISTS cierres_caja ("
                     + "dia TEXT PRIMARY KEY,"
                     + "cerrado_en TEXT NOT NULL,"
                     + "cerrado_por TEXT NOT NULL)");
+        }
+    }
+
+    private static void agregarPrecioRegularCobroItem(Statement statement) throws SQLException {
+        boolean existe = false;
+        try (ResultSet columns = statement.getConnection().getMetaData()
+                .getColumns(null, null, "cobro_items", null)) {
+            while (columns.next()) {
+                existe |= "precio_regular_centavos".equalsIgnoreCase(columns.getString("COLUMN_NAME"));
+            }
+        }
+        if (!existe) {
+            statement.execute("ALTER TABLE cobro_items ADD COLUMN precio_regular_centavos INTEGER "
+                    + "NOT NULL DEFAULT 0 CHECK(precio_regular_centavos >= 0)");
+            statement.execute("UPDATE cobro_items SET precio_regular_centavos="
+                    + "(SELECT precio_centavos FROM servicios WHERE servicios.id=cobro_items.servicio_id)");
         }
     }
 
@@ -88,15 +110,16 @@ public class CajaDatabase {
                     }
                 }
                 try (PreparedStatement p = c.prepareStatement(
-                        "INSERT INTO cobro_items(cobro_id,servicio_id,nombre,precio_centavos,cortesia,comision_centavos) "
-                                + "VALUES (?,?,?,?,?,?)")) {
+                        "INSERT INTO cobro_items(cobro_id,servicio_id,nombre,precio_centavos,"
+                                + "precio_regular_centavos,cortesia,comision_centavos) VALUES (?,?,?,?,?,?,?)")) {
                     for (Cobros.Item item : items) {
                         p.setLong(1, id);
                         p.setLong(2, item.servicio().id());
                         p.setString(3, item.servicio().nombre());
                         p.setLong(4, item.cobrado());
-                        p.setInt(5, item.cortesia() ? 1 : 0);
-                        p.setLong(6, item.comision());
+                        p.setLong(5, item.servicio().precioCentavos());
+                        p.setInt(6, item.cortesia() ? 1 : 0);
+                        p.setLong(7, item.comision());
                         p.executeUpdate();
                     }
                 }
@@ -139,8 +162,29 @@ public class CajaDatabase {
                             r.getInt("cortesias"), r.getString("servicios"), r.getString("cobrado_por")));
                 }
             }
+
             return lista;
         }
+    }
+
+    public List<ItemCobro> itemsEntre(LocalDate desde, LocalDate hasta) throws SQLException {
+        List<ItemCobro> items = new ArrayList<>();
+        try (Connection connection = connect(); PreparedStatement query = connection.prepareStatement(
+                "SELECT i.cobro_id,i.nombre,i.precio_centavos,i.precio_regular_centavos AS precio_regular,"
+                        + "i.cortesia,i.comision_centavos FROM cobro_items i "
+                        + "JOIN cobros c ON c.id=i.cobro_id "
+                        + "WHERE c.fecha_hora>=? AND c.fecha_hora<? ORDER BY c.fecha_hora,i.id")) {
+            query.setString(1, desde.atStartOfDay().toString());
+            query.setString(2, hasta.atStartOfDay().toString());
+            try (ResultSet rows = query.executeQuery()) {
+                while (rows.next()) {
+                    items.add(new ItemCobro(rows.getLong("cobro_id"), rows.getString("nombre"),
+                            rows.getLong("precio_centavos"), rows.getLong("precio_regular"),
+                            rows.getInt("cortesia") == 1, rows.getLong("comision_centavos")));
+                }
+            }
+        }
+        return items;
     }
 
     public Set<Long> citasCobradas() throws SQLException {

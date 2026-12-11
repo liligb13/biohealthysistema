@@ -34,6 +34,8 @@ public class WebSecurityConfig {
                         .permitAll()
                         .requestMatchers("/admin/auditoria").hasAuthority(Permission.VER_AUDITORIA.name())
                         .requestMatchers("/admin/**").hasAuthority(Permission.ADMINISTRAR_USUARIOS.name())
+                        .requestMatchers("/expedientes/*/historia")
+                        .hasAuthority(Permission.ESCRIBIR_HISTORIA_CLINICA.name())
                         .requestMatchers("/expedientes/recetas", "/expedientes/recetas/**")
                         .hasAuthority(Permission.GESTIONAR_RECETAS.name())
                         .requestMatchers("/expedientes/**").hasAuthority(Permission.VER_EXPEDIENTE_CLINICO.name())

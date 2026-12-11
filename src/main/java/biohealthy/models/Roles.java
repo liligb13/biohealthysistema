@@ -19,11 +19,11 @@ public final class Roles {
         }
         return switch (userType) {
             case "ADMIN" -> EnumSet.of(Permission.VER_AUDITORIA, Permission.ADMINISTRAR_USUARIOS);
-            case "RESPONSABLE" -> EnumSet.of(Permission.GESTIONAR_RECETAS, Permission.GESTIONAR_CITAS, Permission.ADMINISTRAR_CLINICA,
-                    Permission.ADMINISTRAR_USUARIOS, Permission.VER_ENFERMERIA,
+            case "RESPONSABLE" -> EnumSet.of(Permission.GESTIONAR_CITAS, Permission.ADMINISTRAR_CLINICA,
+                    Permission.VER_ENFERMERIA,
                     Permission.GESTIONAR_INVENTARIO);
-            case "MEDICO" -> EnumSet.of(Permission.VER_EXPEDIENTE_CLINICO, Permission.GESTIONAR_RECETAS,
-                    Permission.GESTIONAR_CITAS);
+            case "MEDICO" -> EnumSet.of(Permission.VER_EXPEDIENTE_CLINICO, Permission.ESCRIBIR_HISTORIA_CLINICA,
+                    Permission.GESTIONAR_RECETAS);
             case "ENFERMERA" -> EnumSet.of(Permission.VER_EXPEDIENTE_CLINICO, Permission.VER_ENFERMERIA,
                     Permission.REGISTRAR_ENFERMERIA,
                     Permission.GESTIONAR_INVENTARIO);

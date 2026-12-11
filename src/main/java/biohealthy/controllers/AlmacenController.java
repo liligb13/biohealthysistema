@@ -3,6 +3,7 @@ package biohealthy.controllers;
 import biohealthy.models.Clinica;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ReportExport;
+import biohealthy.services.ReportExport.ExcelSheet;
 import biohealthy.services.StockDatabase;
 import biohealthy.services.StockDatabase.Movimiento;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,7 +14,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -75,9 +78,62 @@ public class AlmacenController {
     public ResponseEntity<byte[]> excel(@RequestParam(required = false) String desde,
             @RequestParam(required = false) String hasta) throws SQLException, IOException {
         LocalDate[] rango = rango(desde, hasta);
+        List<Movimiento> movimientos = stock.movimientos(rango[0], rango[1].plusDays(1));
+        List<ExcelSheet> sheets = List.of(
+                new ExcelSheet("Resumen", List.of("Movimiento", "Operaciones", "Cantidad"),
+                        resumenStock(movimientos)),
+                new ExcelSheet("Por artículo", List.of("Artículo", "Entradas", "Salidas", "Ajustes",
+                        "Existencia actual"), porArticuloStock(movimientos, stock.articulos())),
+                new ExcelSheet("Movimientos", HEADERS, filasNumericas(movimientos)));
         return ReportExport.excel("bitacora-stock-" + rango[0] + "_a_" + rango[1],
-                "Bitácora de stock del " + rango[0] + " al " + rango[1], HEADERS,
-                filas(stock.movimientos(rango[0], rango[1].plusDays(1))));
+                "Bitácora de stock del " + rango[0] + " al " + rango[1], sheets);
+    }
+
+    private static List<List<Object>> resumenStock(List<Movimiento> movimientos) {
+        long entradas = movimientos.stream().filter(m -> "ENTRADA".equals(m.tipo()))
+                .mapToLong(Movimiento::cantidad).sum();
+        long salidas = movimientos.stream().filter(m -> "SALIDA".equals(m.tipo()))
+                .mapToLong(Movimiento::cantidad).sum();
+        long ajustes = movimientos.stream().filter(m -> "AJUSTE".equals(m.tipo()))
+                .mapToLong(Movimiento::cantidad).sum();
+        return List.of(List.of("Entradas", movimientos.stream()
+                        .filter(m -> "ENTRADA".equals(m.tipo())).count(), entradas),
+                List.of("Salidas", movimientos.stream()
+                        .filter(m -> "SALIDA".equals(m.tipo())).count(), salidas),
+                List.of("Ajustes", movimientos.stream()
+                        .filter(m -> "AJUSTE".equals(m.tipo())).count(), ajustes));
+    }
+
+    private static List<List<Object>> porArticuloStock(List<Movimiento> movimientos,
+            List<StockDatabase.Articulo> articulos) {
+        Map<String, long[]> resumen = new LinkedHashMap<>();
+        for (Movimiento movimiento : movimientos) {
+            long[] cantidades = resumen.computeIfAbsent(movimiento.articulo(), key -> new long[3]);
+            if ("ENTRADA".equals(movimiento.tipo())) {
+                cantidades[0] += movimiento.cantidad();
+            } else if ("SALIDA".equals(movimiento.tipo())) {
+                cantidades[1] += movimiento.cantidad();
+            } else {
+                cantidades[2] += movimiento.cantidad();
+            }
+        }
+        List<List<Object>> rows = new ArrayList<>();
+        for (StockDatabase.Articulo articulo : articulos) {
+            long[] cantidades = resumen.getOrDefault(articulo.nombre(), new long[3]);
+            rows.add(List.of(articulo.nombre(), cantidades[0], cantidades[1], cantidades[2],
+                    articulo.existencia()));
+        }
+        return rows;
+    }
+
+    private static List<List<Object>> filasNumericas(List<Movimiento> movimientos) {
+        List<List<Object>> rows = new ArrayList<>();
+        for (Movimiento movimiento : movimientos) {
+            rows.add(List.of(movimiento.fechaHora().toString(), movimiento.articulo(), movimiento.tipo(),
+                    movimiento.cantidad(), movimiento.variacion(), movimiento.existencia(),
+                    movimiento.referencia(), movimiento.usuario()));
+        }
+        return rows;
     }
 
     @GetMapping("/almacen/bitacora.pdf")

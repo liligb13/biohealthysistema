@@ -1,6 +1,7 @@
 package biohealthy.controllers;
 
 import biohealthy.models.Paciente;
+import biohealthy.models.Servicio;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.EnfermeriaDatabase;
@@ -85,7 +86,7 @@ public class EnfermeriaController {
             model.addAttribute("cantidadesInsumos", cantidadesInsumos(insumos));
             model.addAttribute("camposInsumos", camposInsumos(insumos));
             model.addAttribute("registros", enfermeria.recientes(seleccionada.pacienteId(), 100));
-            model.addAttribute("tipo", tipoFormato(seleccionada.servicioNombre()));
+            model.addAttribute("tipo", seleccionada.formatoEnfermeria());
         }
         model.addAttribute("fecha", LocalDate.now(biohealthy.models.Clinica.ZONA));
         model.addAttribute("hora", LocalTime.now(biohealthy.models.Clinica.ZONA).withSecond(0).withNano(0));
@@ -117,7 +118,11 @@ public class EnfermeriaController {
             return "redirect:/enfermeria";
         }
         long paciente = seleccionada.pacienteId();
-        String tipo = tipoFormato(seleccionada.servicioNombre());
+        String tipo = seleccionada.formatoEnfermeria();
+        if (Servicio.SIN_FORMATO.equals(tipo)) {
+            flash.addFlashAttribute("error", "El tratamiento no tiene un formato de enfermería configurado.");
+            return "redirect:/enfermeria?cita=" + cita;
+        }
         List<String> errores = new ArrayList<>();
         List<StockDatabase.InsumoServicio> ajustes = insumos(parametros, seleccionada.servicioId(), errores);
         if (ajustes.isEmpty()) {
@@ -182,20 +187,6 @@ public class EnfermeriaController {
             }
         }
         return ajustes;
-    }
-
-    private static String tipoFormato(String servicio) {
-        String nombre = servicio == null ? "" : servicio.toLowerCase();
-        if (nombre.contains("ozono menor")) {
-            return "OZONO_MENOR";
-        }
-        if (nombre.contains("ozono mayor")) {
-            return "OZONO_MAYOR";
-        }
-        if (nombre.contains("consulta")) {
-            return "HOJA_ENFERMERIA";
-        }
-        return "SIGNOS_VITALES";
     }
 
     private static Map<String, String> cantidadesInsumos(List<StockDatabase.InsumoServicio> insumos) {

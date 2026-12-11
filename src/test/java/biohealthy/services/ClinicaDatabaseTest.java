@@ -40,6 +40,9 @@ class ClinicaDatabaseTest {
         assertEquals("$2,200.00", servicio("Ozono mayor").precio());
         assertEquals("$1,000.00", servicio("Consulta").precio());
         assertEquals("$500.00", servicio("Consulta pediátrica").precio());
+        assertEquals(biohealthy.models.Servicio.OZONO_MENOR, servicio("Ozono menor").formatoEnfermeria());
+        assertEquals(biohealthy.models.Servicio.OZONO_MAYOR, servicio("Ozono mayor").formatoEnfermeria());
+        assertEquals(biohealthy.models.Servicio.HOJA_ENFERMERIA, servicio("Consulta").formatoEnfermeria());
     }
 
     private biohealthy.models.Servicio servicio(String nombre) throws Exception {
@@ -92,5 +95,17 @@ class ClinicaDatabaseTest {
         assertEquals("#E67E22", cita.medicoColor());
         assertEquals(0, db.citasDelDia(dia.plusDays(1)).size());
         assertEquals(0, db.canceladasEntre(dia, dia.plusDays(1)));
+    }
+
+    @Test
+    void conservaFormatoEnfermeriaConfiguradoAlReabrirLaBase() throws Exception {
+        biohealthy.models.Servicio menor = servicio("Ozono menor");
+        assertTrue(db.guardarServicio(menor.id(), menor.nombre(), menor.precioCentavos(),
+                menor.comisionTipo(), menor.comisionValor(), biohealthy.models.Servicio.SIGNOS_VITALES, true));
+
+        ClinicaDatabase reabierta = new ClinicaDatabase(carpeta.resolve("prueba.db"));
+
+        assertEquals(biohealthy.models.Servicio.SIGNOS_VITALES,
+                reabierta.buscarServicio(menor.id()).orElseThrow().formatoEnfermeria());
     }
 }

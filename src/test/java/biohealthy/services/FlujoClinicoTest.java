@@ -38,8 +38,7 @@ class FlujoClinicoTest {
     @Test
     void avanzaDeNotaAPreparacionYCobro() throws Exception {
         assertEquals(1, clinica.confirmarCita(citaId));
-        assertEquals(1, clinica.marcarNotaLista(citaId));
-        assertEquals(1, clinica.marcarPorPreparar(citaId));
+        assertEquals(1, clinica.avanzarDespuesDeNota(citaId, true));
         assertTrue(clinica.buscarCita(citaId).orElseThrow().porPreparar());
 
         assertEquals(1, clinica.iniciarTratamiento(citaId));
@@ -49,6 +48,15 @@ class FlujoClinicoTest {
         assertTrue(clinica.buscarCita(citaId).orElseThrow().porCobrar());
         assertEquals(1, clinica.marcarCobrada(citaId));
         assertTrue(clinica.buscarCita(citaId).orElseThrow().cobrada());
+    }
+
+    @Test
+    void servicioSinInsumosAvanzaDirectamenteAPorCobrar() throws Exception {
+        clinica.confirmarCita(citaId);
+
+        assertEquals(1, clinica.avanzarDespuesDeNota(citaId, false));
+
+        assertTrue(clinica.buscarCita(citaId).orElseThrow().porCobrar());
     }
 
     @Test

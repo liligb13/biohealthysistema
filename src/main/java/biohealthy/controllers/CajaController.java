@@ -9,6 +9,7 @@ import biohealthy.models.Paciente;
 import biohealthy.models.Servicio;
 import biohealthy.services.AuthDatabase;
 import biohealthy.services.CajaDatabase;
+import biohealthy.services.CajaDatabase.ItemCobro;
 import biohealthy.services.ClinicaDatabase;
 import biohealthy.services.Cobros;
 import biohealthy.services.Corte;
@@ -23,7 +24,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -344,9 +347,80 @@ public class CajaController {
             @RequestParam(required = false) String hasta, @RequestParam(defaultValue = "0") long medico)
             throws SQLException, IOException {
         LocalDate[] rango = rango(desde, hasta);
+        List<Cobro> cobros = caja.cobrosEntre(rango[0], rango[1].plusDays(1), medico);
+        Set<Long> cobroIds = cobros.stream().map(Cobro::id).collect(java.util.stream.Collectors.toSet());
+        List<ItemCobro> items = caja.itemsEntre(rango[0], rango[1].plusDays(1)).stream()
+                .filter(item -> cobroIds.contains(item.cobroId())).toList();
+        List<ExcelSheet> sheets = List.of(
+                new ExcelSheet("Por médico", List.of("Médico", "Cobros", "Ingreso", "Comisión médico",
+                        "Parte clínica"), porMedicoComisiones(cobros)),
+                new ExcelSheet("Por tratamiento", List.of("Tratamiento", "Cobros", "Ingreso",
+                        "Comisión médico", "Parte clínica"), porTratamientoComisiones(items)),
+                new ExcelSheet("Cortesías", List.of("Tratamiento", "Cortesías", "Importe autorizado"),
+                        cortesiasComisiones(items)),
+                new ExcelSheet("Reparto", List.of("Concepto", "Importe"),
+                        List.of(List.of("Ingreso total", Corte.de(cobros).total() / 100.0),
+                                List.of("Comisión médico", Corte.de(cobros).comisiones() / 100.0),
+                                List.of("Parte clínica", Corte.de(cobros).clinica() / 100.0))),
+                new ExcelSheet("Detalle", columnasCobros(), filasCobrosNumericos(cobros)));
         return ReportExport.excel("comisiones-" + rango[0] + "_a_" + rango[1],
-                "Comisiones del " + rango[0] + " al " + rango[1], columnasCobros(),
-                filasCobros(caja.cobrosEntre(rango[0], rango[1].plusDays(1), medico)));
+                "Comisiones del " + rango[0] + " al " + rango[1], sheets);
+    }
+
+    private static List<List<Object>> porMedicoComisiones(List<Cobro> cobros) {
+        Map<Long, Corte.Linea> porMedico = new LinkedHashMap<>();
+        for (Cobro cobro : cobros) {
+            porMedico.merge(cobro.medicoId(),
+                    new Corte.Linea(cobro.medicoId(), cobro.medicoNombre(), cobro.medicoColor(), 1,
+                            cobro.totalCentavos(), cobro.comisionCentavos()),
+                    (a, b) -> new Corte.Linea(a.medicoId(), a.medico(), a.color(), a.cobros() + 1,
+                            a.ingreso() + b.ingreso(), a.comision() + b.comision()));
+        }
+        List<List<Object>> rows = new ArrayList<>();
+        for (Corte.Linea linea : porMedico.values()) {
+            rows.add(List.of(linea.medico(), linea.cobros(), linea.ingreso() / 100.0,
+                    linea.comision() / 100.0, linea.clinica() / 100.0));
+        }
+        return rows;
+    }
+
+    private static List<List<Object>> porTratamientoComisiones(List<ItemCobro> items) {
+        Map<String, long[]> resumen = new LinkedHashMap<>();
+        for (ItemCobro item : items) {
+            if (item.cortesia()) {
+                continue;
+            }
+            long[] totales = resumen.computeIfAbsent(item.nombre(), key -> new long[4]);
+            totales[0]++;
+            totales[1] += item.precioRegularCentavos();
+            totales[2] += item.comisionCentavos();
+            totales[3] = totales[1] - totales[2];
+        }
+        List<List<Object>> rows = new ArrayList<>();
+        for (Map.Entry<String, long[]> entry : resumen.entrySet()) {
+            long[] totales = entry.getValue();
+            rows.add(List.of(entry.getKey(), totales[0], totales[1] / 100.0,
+                    totales[2] / 100.0, totales[3] / 100.0));
+        }
+        return rows;
+    }
+
+    private static List<List<Object>> cortesiasComisiones(List<ItemCobro> items) {
+        Map<String, long[]> resumen = new LinkedHashMap<>();
+        for (ItemCobro item : items) {
+            if (!item.cortesia()) {
+                continue;
+            }
+            long[] totales = resumen.computeIfAbsent(item.nombre(), key -> new long[2]);
+            totales[0]++;
+            totales[1] += item.precioRegularCentavos();
+        }
+        List<List<Object>> rows = new ArrayList<>();
+        for (Map.Entry<String, long[]> entry : resumen.entrySet()) {
+            long[] totales = entry.getValue();
+            rows.add(List.of(entry.getKey(), totales[0], totales[1] / 100.0));
+        }
+        return rows;
     }
 
     @GetMapping("/caja/comisiones.pdf")

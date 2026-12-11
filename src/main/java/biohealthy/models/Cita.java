@@ -8,12 +8,12 @@ import java.util.Locale;
 
 public record Cita(long id, long pacienteId, String pacienteNombre, String pacienteTelefono, long medicoId,
                    String medicoNombre, String medicoColor, long servicioId, String servicioNombre,
-                   LocalDateTime fechaHora, String estado, String flujoEstado, String notas) {
+                   String formatoEnfermeria, LocalDateTime fechaHora, String estado, String flujoEstado,
+                   String notas) {
     public LocalDate fecha() { return fechaHora.toLocalDate(); }
     public LocalTime hora() { return fechaHora.toLocalTime(); }
     public boolean cancelada() { return "CANCELADA".equals(estado); }
     public boolean confirmada() { return "CONFIRMADA".equals(estado); }
-    public boolean notaLista() { return "NOTA_LISTA".equals(flujoEstado); }
     public boolean porPreparar() { return "POR_PREPARAR".equals(flujoEstado); }
     public boolean preparado() { return "PREPARADO".equals(flujoEstado); }
     public boolean porCobrar() { return "POR_COBRAR".equals(flujoEstado); }
@@ -23,7 +23,6 @@ public record Cita(long id, long pacienteId, String pacienteNombre, String pacie
         return switch (flujoEstado == null || flujoEstado.isBlank() ? estado : flujoEstado) {
             case "CONFIRMADA" -> "Confirmada";
             case "CANCELADA" -> "Cancelada";
-            case "NOTA_LISTA" -> "Nota médica lista";
             case "POR_PREPARAR" -> "Por preparar";
             case "PREPARADO" -> "En tratamiento";
             case "POR_COBRAR" -> "Por cobrar";
