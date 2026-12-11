@@ -16,7 +16,6 @@
     <div class="fila" style="align-items:center;gap:18px">
         <img th:src="@{/candado-corte.png}" alt="Candado de seguridad" width="72" height="72" style="object-fit:contain;flex:none">
         <div><h2>Confirmar y cerrar el corte</h2>
-        <p>Al confirmar, se bloquearán nuevos cobros de hoy. Esta acción no se puede deshacer desde esta pantalla.</p></div>
     </div>
     <form th:action="@{/caja/corte/confirmar}" method="post" class="fila" style="align-items:flex-end">
         <input type="hidden" name="dia" th:value="${dia}">
@@ -29,7 +28,6 @@
 </div>
 <div class="tarjeta noprint" th:if="${cerrado and puedeClinica}">
     <h2>Desbloquear caja</h2>
-    <p>Esta acción permite registrar nuevos cobros del día. Quedará registrada en la auditoría.</p>
     <form th:action="@{/caja/corte/desbloquear}" method="post" class="fila"
           style="align-items:flex-end"
           onsubmit="return confirm('¿Seguro que quieres desbloquear este corte?')">

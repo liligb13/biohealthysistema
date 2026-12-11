@@ -9,6 +9,7 @@ import biohealthy.models.PacienteForm;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -95,6 +96,22 @@ class ClinicaDatabaseTest {
         assertEquals("#E67E22", cita.medicoColor());
         assertEquals(0, db.citasDelDia(dia.plusDays(1)).size());
         assertEquals(0, db.canceladasEntre(dia, dia.plusDays(1)));
+    }
+
+    @Test
+    void citaConservaTodosLosServiciosSeleccionados() throws Exception {
+        long paciente = db.crearPaciente(form("Ana Ruiz", "6621234567"));
+        LocalDate dia = LocalDate.now().plusDays(1);
+        long id = db.crearCita(paciente, 1, List.of(1L, 3L, 5L),
+                dia.atTime(10, 0), "varios tratamientos");
+
+        Cita cita = db.buscarCita(id).orElseThrow();
+        assertEquals(List.of(1L, 3L, 5L), cita.servicioIds());
+        assertEquals("Vacuna, Ozono mayor, Consulta", cita.servicioNombre());
+
+        ClinicaDatabase reabierta = new ClinicaDatabase(carpeta.resolve("prueba.db"));
+        Cita persistida = reabierta.buscarCita(id).orElseThrow();
+        assertEquals(List.of(1L, 3L, 5L), persistida.servicioIds());
     }
 
     @Test

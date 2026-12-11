@@ -98,7 +98,7 @@ public class CajaController {
                 return "redirect:/caja";
             }
             Paciente p = clinica.buscarPaciente(laCita.pacienteId()).orElseThrow();
-            return formulario(model, p, laCita, laCita.medicoId(), Set.of(laCita.servicioId()), Set.of(), "EFECTIVO",
+            return formulario(model, p, laCita, laCita.medicoId(), Set.copyOf(laCita.servicioIds()), Set.of(), "EFECTIVO",
                     "", List.of());
         }
         Paciente p = paciente > 0 ? clinica.buscarPaciente(paciente).orElse(null) : null;

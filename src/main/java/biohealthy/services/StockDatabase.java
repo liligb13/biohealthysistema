@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class StockDatabase {
@@ -220,20 +221,34 @@ public class StockDatabase {
         try (Connection connection = connect()) {
             connection.setAutoCommit(false);
             try {
-                long servicioId;
+                List<Long> servicioIds = new ArrayList<>();
                 try (PreparedStatement query = connection.prepareStatement(
-                        "SELECT servicio_id FROM citas WHERE id=? "
-                                + "AND flujo_estado IN ('POR_PREPARAR','PREPARADO')")) {
+                        "SELECT servicio_id FROM cita_servicios WHERE cita_id=? "
+                                + "ORDER BY posicion")) {
                     query.setLong(1, citaId);
                     try (ResultSet row = query.executeQuery()) {
-                        if (!row.next()) {
-                            connection.rollback();
-                            return false;
+                        while (row.next()) {
+                            servicioIds.add(row.getLong(1));
                         }
-                        servicioId = row.getLong(1);
                     }
                 }
-                List<InsumoServicio> configurados = insumosServicio(connection, servicioId);
+                if (servicioIds.isEmpty()) {
+                    try (PreparedStatement query = connection.prepareStatement(
+                        "SELECT servicio_id FROM citas WHERE id=? "
+                                + "AND flujo_estado IN ('POR_PREPARAR','PREPARADO')")) {
+                        query.setLong(1, citaId);
+                        try (ResultSet row = query.executeQuery()) {
+                            if (row.next()) {
+                                servicioIds.add(row.getLong(1));
+                            }
+                        }
+                    }
+                }
+                if (servicioIds.isEmpty()) {
+                    connection.rollback();
+                    return false;
+                }
+                List<InsumoServicio> configurados = insumosServicios(connection, servicioIds);
                 if (configurados.isEmpty()) {
                     throw new IllegalArgumentException("Este tratamiento no tiene insumos configurados.");
                 }
@@ -318,6 +333,38 @@ public class StockDatabase {
             }
         }
         return lista;
+    }
+
+    public List<InsumoServicio> insumosServicios(List<Long> servicioIds) throws SQLException {
+        try (Connection connection = connect()) {
+            return insumosServicios(connection, servicioIds);
+        }
+    }
+
+    private static List<InsumoServicio> insumosServicios(Connection connection, List<Long> servicioIds)
+            throws SQLException {
+        if (servicioIds.isEmpty()) {
+            return List.of();
+        }
+        String marcadores = String.join(",", java.util.Collections.nCopies(servicioIds.size(), "?"));
+        Map<Long, InsumoServicio> porArticulo = new java.util.LinkedHashMap<>();
+        try (PreparedStatement query = connection.prepareStatement(
+                "SELECT i.articulo_id,s.nombre,SUM(i.cantidad) AS cantidad,s.existencia "
+                        + "FROM servicio_insumos i JOIN stock_items s ON s.id=i.articulo_id "
+                        + "WHERE i.servicio_id IN (" + marcadores + ") GROUP BY i.articulo_id,s.nombre,s.existencia "
+                        + "ORDER BY s.nombre")) {
+            for (int i = 0; i < servicioIds.size(); i++) {
+                query.setLong(i + 1, servicioIds.get(i));
+            }
+            try (ResultSet rows = query.executeQuery()) {
+                while (rows.next()) {
+                    porArticulo.put(rows.getLong("articulo_id"),
+                            new InsumoServicio(rows.getLong("articulo_id"), rows.getString("nombre"),
+                                    rows.getLong("cantidad"), rows.getLong("existencia")));
+                }
+            }
+        }
+        return List.copyOf(porArticulo.values());
     }
 
     private static long buscarId(Connection c, String nombre) throws SQLException {

@@ -16,6 +16,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -92,6 +93,12 @@ public class ClinicaDatabase {
                     + "notas TEXT NOT NULL DEFAULT '',"
                     + "creada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
             agregarFlujoCitas(c);
+            s.execute("CREATE TABLE IF NOT EXISTS cita_servicios ("
+                    + "cita_id INTEGER NOT NULL REFERENCES citas(id) ON DELETE CASCADE,"
+                    + "servicio_id INTEGER NOT NULL REFERENCES servicios(id),"
+                    + "posicion INTEGER NOT NULL,"
+                    + "PRIMARY KEY(cita_id, servicio_id))");
+            migrarServiciosDeCitas(c);
             s.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_citas_medico_hora ON citas(medico_id, fecha_hora) "
                     + "WHERE estado <> 'CANCELADA'");
             s.execute("CREATE INDEX IF NOT EXISTS ix_citas_fecha ON citas(fecha_hora)");
@@ -107,6 +114,7 @@ public class ClinicaDatabase {
             while (columns.next()) {
                 existe |= "flujo_estado".equalsIgnoreCase(columns.getString("name"));
             }
+
         }
         if (!existe) {
             try (Statement statement = connection.createStatement()) {
@@ -116,6 +124,13 @@ public class ClinicaDatabase {
                 statement.execute("UPDATE citas SET flujo_estado=CASE WHEN estado='CANCELADA' THEN 'CANCELADA' "
                         + "WHEN estado='CONFIRMADA' THEN 'CONFIRMADA' ELSE 'PENDIENTE' END");
             }
+        }
+    }
+
+    private void migrarServiciosDeCitas(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("INSERT OR IGNORE INTO cita_servicios(cita_id, servicio_id, posicion) "
+                    + "SELECT id, servicio_id, 0 FROM citas");
         }
     }
 
@@ -442,25 +457,52 @@ public class ClinicaDatabase {
 
     public long crearCita(long pacienteId, long medicoId, long servicioId, LocalDateTime fechaHora, String notas)
             throws SQLException {
-        try (Connection c = connect();
-                PreparedStatement p = c.prepareStatement(
+        return crearCita(pacienteId, medicoId, List.of(servicioId), fechaHora, notas);
+    }
+
+    public long crearCita(long pacienteId, long medicoId, List<Long> servicioIds, LocalDateTime fechaHora,
+            String notas) throws SQLException {
+        List<Long> servicios = new ArrayList<>(new LinkedHashSet<>(servicioIds));
+        if (servicios.isEmpty()) {
+            throw new IllegalArgumentException("Selecciona al menos un servicio.");
+        }
+        try (Connection c = connect()) {
+            c.setAutoCommit(false);
+            try {
+                long id;
+                try (PreparedStatement p = c.prepareStatement(
                         "INSERT INTO citas(paciente_id, medico_id, servicio_id, fecha_hora, notas) VALUES (?,?,?,?,?)",
                         Statement.RETURN_GENERATED_KEYS)) {
-            p.setLong(1, pacienteId);
-            p.setLong(2, medicoId);
-            p.setLong(3, servicioId);
-            p.setString(4, fechaHora.withSecond(0).withNano(0).toString());
-            p.setString(5, notas == null ? "" : notas);
-            p.executeUpdate();
-            try (ResultSet keys = p.getGeneratedKeys()) {
-                keys.next();
-                return keys.getLong(1);
+                    p.setLong(1, pacienteId);
+                    p.setLong(2, medicoId);
+                    p.setLong(3, servicios.get(0));
+                    p.setString(4, fechaHora.withSecond(0).withNano(0).toString());
+                    p.setString(5, notas == null ? "" : notas);
+                    p.executeUpdate();
+                    try (ResultSet keys = p.getGeneratedKeys()) {
+                        keys.next();
+                        id = keys.getLong(1);
+                    }
+                }
+                try (PreparedStatement p = c.prepareStatement(
+                        "INSERT INTO cita_servicios(cita_id, servicio_id, posicion) VALUES (?,?,?)")) {
+                    for (int i = 0; i < servicios.size(); i++) {
+                        p.setLong(1, id);
+                        p.setLong(2, servicios.get(i));
+                        p.setInt(3, i);
+                        p.addBatch();
+                    }
+                    p.executeBatch();
+                }
+                c.commit();
+                return id;
+            } catch (SQLException e) {
+                c.rollback();
+                if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
+                    return -1;
+                }
+                throw e;
             }
-        } catch (SQLException e) {
-            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
-                return -1;
-            }
-            throw e;
         }
     }
 
@@ -468,7 +510,7 @@ public class ClinicaDatabase {
         try (Connection c = connect(); PreparedStatement p = c.prepareStatement(SELECT_CITAS + "WHERE c.id=?")) {
             p.setLong(1, id);
             try (ResultSet r = p.executeQuery()) {
-                return r.next() ? Optional.of(cita(r)) : Optional.empty();
+                return r.next() ? Optional.of(cita(c, r)) : Optional.empty();
             }
         }
     }
@@ -482,7 +524,7 @@ public class ClinicaDatabase {
             if (medicoId > 0) {
                 p.setLong(3, medicoId);
             }
-            return leerCitas(p);
+            return leerCitas(c, p);
         }
     }
 
@@ -506,7 +548,7 @@ public class ClinicaDatabase {
         try (Connection c = connect();
                 PreparedStatement p = c.prepareStatement(SELECT_CITAS + "WHERE c.paciente_id=? ORDER BY c.fecha_hora DESC LIMIT 30")) {
             p.setLong(1, pacienteId);
-            return leerCitas(p);
+            return leerCitas(c, p);
         }
     }
 
@@ -563,21 +605,36 @@ public class ClinicaDatabase {
         return cambiarFlujoDesde(id, "COBRADA", "CONFIRMADA", "POR_COBRAR");
     }
 
-    private static List<Cita> leerCitas(PreparedStatement p) throws SQLException {
+    private static List<Cita> leerCitas(Connection c, PreparedStatement p) throws SQLException {
         List<Cita> lista = new ArrayList<>();
         try (ResultSet r = p.executeQuery()) {
             while (r.next()) {
-                lista.add(cita(r));
+                lista.add(cita(c, r));
             }
         }
         return lista;
     }
 
-    private static Cita cita(ResultSet r) throws SQLException {
+    private static Cita cita(Connection c, ResultSet r) throws SQLException {
+        long citaId = r.getLong("id");
+        List<Servicio> servicios = new ArrayList<>();
+        try (PreparedStatement p = c.prepareStatement(
+                "SELECT s.* FROM cita_servicios cs JOIN servicios s ON s.id=cs.servicio_id "
+                        + "WHERE cs.cita_id=? ORDER BY cs.posicion")) {
+            p.setLong(1, citaId);
+            try (ResultSet rows = p.executeQuery()) {
+                while (rows.next()) {
+                    servicios.add(new Servicio(rows.getLong("id"), rows.getString("nombre"),
+                            rows.getLong("precio_centavos"), rows.getString("comision_tipo"),
+                            rows.getLong("comision_valor"), rows.getString("formato_enfermeria"),
+                            rows.getInt("activo") == 1));
+                }
+            }
+        }
         return new Cita(r.getLong("id"), r.getLong("paciente_id"), r.getString("pnombre"), r.getString("ptel"),
                 r.getLong("medico_id"), r.getString("mnombre"), r.getString("mcolor"), r.getLong("servicio_id"),
                 r.getString("snombre"), r.getString("formato_enfermeria"),
                 LocalDateTime.parse(r.getString("fecha_hora")), r.getString("estado"),
-                r.getString("flujo_estado"), r.getString("notas"));
+                r.getString("flujo_estado"), r.getString("notas"), List.copyOf(servicios));
     }
 }

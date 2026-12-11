@@ -102,7 +102,7 @@ public class HistoriaClinicaController {
         if (cita > 0) {
             Cita seleccionada = clinica.buscarCita(cita).orElseThrow();
             clinica.avanzarDespuesDeNota(cita,
-                    !stock.insumosServicio(seleccionada.servicioId()).isEmpty());
+                    !stock.insumosServicios(seleccionada.servicioIds()).isEmpty());
         }
         auth.audit("NOTA_CLINICA_CREADA", authentication.getName(), request.getRemoteAddr(),
                 "nota=" + notaId + " paciente=" + id + " tipo=" + tipo);

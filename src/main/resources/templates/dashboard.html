@@ -29,19 +29,16 @@
         <a class="modulo verde" th:if="${puedeEnfermeria}" th:href="@{/enfermeria}">
             <div class="cab"><span class="ico"><span class="ic i-enfermeria"></span></span><span class="num">02</span></div>
             <h3>Enfermeria</h3>
-            <p>Hoja de enfermería con signos vitales y tratamientos.</p>
             <div class="pie"><span>Hoja clínica</span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo" th:if="${puedeClinica}" th:href="@{/caja}">
             <div class="cab"><span class="ico"><span class="ic i-pos"></span></span><span class="num">03</span></div>
             <h3>Punto de venta</h3>
-            <p>Cobro en efectivo, tarjeta o combinado, con corte del día.</p>
             <div class="pie"><span>Cobros y corte</span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo verde" th:if="${puedeAlmacen}" th:href="@{/almacen}">
             <div class="cab"><span class="ico"><span class="ic i-almacen"></span></span><span class="num">04</span></div>
             <h3>Almacen</h3>
-            <p>Existencias y bitácora de entradas, salidas y ajustes de stock.</p>
             <div class="pie"><span>Inventario</span><span class="ic i-flecha"></span></div>
         </a>
         <a class="modulo" th:if="${puedeClinica}" th:href="@{/caja/corte}">

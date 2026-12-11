@@ -17,9 +17,9 @@
         <label class="opcion" th:each="m : ${medicos}" th:style="|--c:${m.color()}|"><input type="radio" name="medico" th:value="${m.id()}" th:checked="${medicoSel == m.id()}" required>
             <span><i class="punto" th:style="|background:${m.color()}|"></i><span th:text="${m.nombre()}"></span><small th:text="|Cédula ${m.cedula()}|"></small></span></label>
     </div>
-    <label>¿Qué se le va a hacer?</label>
+    <label>¿Qué se le va a hacer? <small>Puedes elegir varias opciones</small></label>
     <div class="opciones">
-        <label class="opcion" th:each="s : ${servicios}"><input type="radio" name="servicio" th:value="${s.id()}" th:checked="${servicioSel == s.id().toString()}" required>
+        <label class="opcion" th:each="s : ${servicios}"><input type="checkbox" name="servicio" th:value="${s.id()}" th:checked="${serviciosSel.contains(s.id())}">
             <span><span th:text="${s.nombre()}"></span><small th:text="${s.precio()}"></small></span></label>
     </div>
     <div class="dos">

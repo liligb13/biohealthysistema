@@ -21,8 +21,10 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -124,11 +126,11 @@ public class AgendaController {
             model.addAttribute("medicoSel", medico);
             return "cita-paciente";
         }
-        return formularioCita(model, elegido, fecha(fecha, Clinica.hoy()), hora, medico, null, List.of());
+        return formularioCita(model, elegido, fecha(fecha, Clinica.hoy()), hora, medico, Set.of(), List.of());
     }
 
     private String formularioCita(Model model, Paciente paciente, LocalDate fecha, String hora, long medico,
-            String servicio, List<String> errores) throws SQLException {
+            Set<Long> servicios, List<String> errores) throws SQLException {
         List<Medico> medicos = clinica.medicosActivos();
         model.addAttribute("paciente", paciente);
         model.addAttribute("medicos", medicos);
@@ -137,7 +139,7 @@ public class AgendaController {
         model.addAttribute("fecha", fecha);
         model.addAttribute("hora", hora == null ? "" : hora);
         model.addAttribute("medicoSel", medico > 0 ? medico : (medicos.isEmpty() ? 0 : medicos.get(0).id()));
-        model.addAttribute("servicioSel", servicio == null ? "" : servicio);
+        model.addAttribute("serviciosSel", servicios);
         model.addAttribute("errores", errores);
         model.addAttribute("hoy", Clinica.hoy());
         model.addAttribute("activo", "agenda");
@@ -145,7 +147,8 @@ public class AgendaController {
     }
 
     @PostMapping("/agenda")
-    public String crear(@RequestParam long paciente, @RequestParam long medico, @RequestParam(defaultValue = "0") long servicio,
+    public String crear(@RequestParam long paciente, @RequestParam long medico,
+            @RequestParam(name = "servicio", required = false) List<Long> servicios,
             @RequestParam String fecha, @RequestParam String hora, @RequestParam(defaultValue = "") String notas,
             Authentication authentication, HttpServletRequest request, Model model, RedirectAttributes flash)
             throws SQLException {
@@ -161,12 +164,15 @@ public class AgendaController {
         }
         List<String> errores = new ArrayList<>();
         boolean medicoOk = clinica.medicosActivos().stream().anyMatch(m -> m.id() == medico);
-        boolean servicioOk = clinica.serviciosActivos().stream().map(Servicio::id).anyMatch(id -> id == servicio);
+        Set<Long> elegidos = new LinkedHashSet<>(servicios == null ? List.of() : servicios);
+        Set<Long> serviciosActivos = clinica.serviciosActivos().stream().map(Servicio::id)
+                .collect(java.util.stream.Collectors.toSet());
+        boolean serviciosOk = !elegidos.isEmpty() && serviciosActivos.containsAll(elegidos);
         if (!medicoOk) {
             errores.add("Elige el médico.");
         }
-        if (!servicioOk) {
-            errores.add("Elige qué se le va a hacer al paciente (consulta, ozono, vacuna...).");
+        if (!serviciosOk) {
+            errores.add("Elige al menos una opción de tratamiento.");
         }
         if (dia == null) {
             errores.add("Elige la fecha.");
@@ -179,7 +185,8 @@ public class AgendaController {
         }
         String limpias = notas.trim().length() > 300 ? notas.trim().substring(0, 300) : notas.trim();
         if (errores.isEmpty()) {
-            long id = clinica.crearCita(paciente, medico, servicio, LocalDateTime.of(dia, hh), limpias);
+            long id = clinica.crearCita(paciente, medico, new ArrayList<>(elegidos),
+                    LocalDateTime.of(dia, hh), limpias);
             if (id < 0) {
                 errores.add("Ese médico ya tiene una cita a esa hora. Elige otra hora u otro médico.");
             } else {
@@ -189,7 +196,7 @@ public class AgendaController {
             }
         }
         return formularioCita(model, elegido, dia == null ? Clinica.hoy() : dia, hora, medico,
-                servicio > 0 ? String.valueOf(servicio) : null, errores);
+                elegidos, errores);
     }
 
     @GetMapping("/agenda/{id}")

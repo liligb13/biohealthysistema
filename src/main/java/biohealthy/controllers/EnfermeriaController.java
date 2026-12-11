@@ -81,7 +81,7 @@ public class EnfermeriaController {
         Cita seleccionada = cita > 0 ? clinica.buscarCita(cita).orElse(null) : null;
         model.addAttribute("citaSel", seleccionada);
         if (seleccionada != null) {
-            List<StockDatabase.InsumoServicio> insumos = stock.insumosServicio(seleccionada.servicioId());
+            List<StockDatabase.InsumoServicio> insumos = stock.insumosServicios(seleccionada.servicioIds());
             model.addAttribute("insumos", insumos);
             model.addAttribute("cantidadesInsumos", cantidadesInsumos(insumos));
             model.addAttribute("camposInsumos", camposInsumos(insumos));
@@ -124,7 +124,7 @@ public class EnfermeriaController {
             return "redirect:/enfermeria?cita=" + cita;
         }
         List<String> errores = new ArrayList<>();
-        List<StockDatabase.InsumoServicio> ajustes = insumos(parametros, seleccionada.servicioId(), errores);
+        List<StockDatabase.InsumoServicio> ajustes = insumos(parametros, seleccionada.servicioIds(), errores);
         if (ajustes.isEmpty()) {
             if (errores.isEmpty()) {
                 errores.add("Captura las cantidades utilizadas.");
@@ -168,10 +168,10 @@ public class EnfermeriaController {
         return "redirect:/enfermeria?cita=" + cita;
     }
 
-    private List<StockDatabase.InsumoServicio> insumos(Map<String, String> parametros, long servicioId,
+    private List<StockDatabase.InsumoServicio> insumos(Map<String, String> parametros, List<Long> servicioIds,
             List<String> errores) throws SQLException {
         List<StockDatabase.InsumoServicio> ajustes = new ArrayList<>();
-        for (StockDatabase.InsumoServicio configurado : stock.insumosServicio(servicioId)) {
+        for (StockDatabase.InsumoServicio configurado : stock.insumosServicios(servicioIds)) {
             String valor = parametros.getOrDefault("insumo_" + configurado.articuloId(), "").trim();
             if (valor.isBlank()) {
                 continue;
