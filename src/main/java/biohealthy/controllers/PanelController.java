@@ -51,7 +51,7 @@ public class PanelController {
             return "redirect:/expedientes";
         }
         model.addAttribute("paciente", paciente);
-        model.addAttribute("citas", clinica.citasDePaciente(id));
+        model.addAttribute("citas", clinica.citasDePaciente(id).stream().filter(cita -> !cita.cancelada()).toList());
         model.addAttribute("hojas", enfermeria.recientes(id, 100));
         model.addAttribute("notasClinicas", historia.recientes(id, 100));
         model.addAttribute("activo", "expedientes");
